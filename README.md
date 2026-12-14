@@ -1,11 +1,14 @@
 # 🏰 Guerra dos Castelos 3D
 
-Jogo multiplayer para 4 pessoas no navegador, no estilo Angry Birds: castelos, vento e leilão de tiros.
+Jogo multiplayer no navegador (2 a 10 jogadores), no estilo Angry Birds: castelos, vento, leilão de tiros e vingança.
 
 **Jogar:** https://thiagopiffer.github.io/guerra-dos-castelos/
 
-- Quem cria a sala recebe um código de 5 letras e manda para os amigos (o botão "copiar" já copia o link com o código).
-- A conexão entre os jogadores é direta (WebRTC via PeerJS). Não tem servidor nem banco de dados: o navegador de quem cria a sala comanda a partida.
-- Leilão: cada jogador escolhe em qual carta dar o lance (secreto). Em cada carta o maior lance leva e paga; quem perde não paga e atira a Pedrinha básica.
-- Voz: botão "Ligar microfone" para conversar durante a partida (use fone de ouvido).
-- Teste local sem internet: abra `index.html?local` em 4 abas do mesmo navegador.
+- Quem cria a sala recebe um código e manda o link ("copiar link") para os amigos.
+- Mapa e posições dos castelos são sorteados a cada partida.
+- Dinheiro: começa com $20; cada castelo inimigo acertado vale +$10.
+- Leilão: metade dos jogadores vivos em cartas (máx. 5). Cada um escolhe uma carta e dá lance secreto ($1 em $1). Maior lance leva e paga; quem perde não paga e atira a Pedrinha. Empate: disputa de novo só valendo lance maior.
+- Vingança: ataques levados entre uma vez e outra viram tiros extras (1, 2, 4, 8...).
+- Voz: botão "Ligar microfone".
+- Conexão direta entre os jogadores (WebRTC via PeerJS), sem servidor nem banco de dados.
+- Teste local sem internet: `index.html?local` em várias abas do mesmo navegador.
