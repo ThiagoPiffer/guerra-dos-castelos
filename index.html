@@ -187,7 +187,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>🔁 <b>Repescagem:</b> item que ninguém levou vai a leilão de novo, só para quem ficou sem nada.</li>
         <li><b>Leilão:</b> a cada rodada aparecem cartas de tiro (metade do número de jogadores vivos, no máximo 5). Cada um escolhe <b>uma carta</b> e dá um lance secreto em gold. Em cada carta o maior lance leva e paga. Quem perde não paga nada e atira a ⚪ Pedrinha.</li>
         <li><b>Empate:</b> se dois ou mais dão o mesmo maior lance, eles disputam de novo, só valendo lance <b>maior</b> que o do empate. Quem não puder ou não quiser subir, desiste. Se todo mundo desistir, a carta fica sem dono!</li>
-        <li>😤 <b>Vingança:</b> cada ataque que você leva entre uma vez sua e a próxima é contado. Na sua vez você atira 1 vez se levou 1 ataque, 2 se levou 2, 4 se levou 3, 8 se levou 4 ou mais. A injustiça é cobrada!</li>
+        <li>😤 <b>Vingança:</b> cada ataque que você leva entre uma vez sua e a próxima é contado. Na sua vez você atira 1 vez se levou 1 ataque, 2 se levou 2, 4 se levou 3, 8 se levou 4 ou mais. A injustiça é cobrada! <b>Só vale com 3 ou mais castelos de pé</b>; no 1 contra 1 fica desligada.</li>
         <li><b>Mira:</b> gire para o castelo que quer acertar, escolha o ângulo e <b>arraste para trás</b> como um estilingue. Arrastar para o lado ajusta a direção. O <b>vento</b> muda a cada tiro!</li>
         <li>🎤 <b>Voz:</b> clique em <b>Ligar microfone</b> para conversar. Use fone de ouvido para não dar eco.</li>
         <li>🏰 <b>Salas abertas:</b> as salas aparecem na lista da tela inicial; é só clicar em Entrar. Quando o anfitrião sai, a sala some.</li>
@@ -273,6 +273,8 @@ const AUCTION_KEYS=Object.keys(SHOTS).filter(k=>SHOTS[k].tier>0);
 const DEF_KEYS=Object.keys(DEFENSES);
 const revengeShots=n=>n>=1?Math.min(REVENGE_CAP,2**(n-1)):1;
 const turnShots=(n,dbl)=>Math.min(REVENGE_CAP,revengeShots(n)*(dbl?2:1));
+const REVENGE_MIN_ALIVE=3;
+const revengeOn=players=>players.filter(p=>p.alive).length>=REVENGE_MIN_ALIVE;
 
 // ================= MUNDO (aleatório por partida) =================
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -591,11 +593,13 @@ function finalizeAuction(){
 }
 function applyDamage(t,dmg){
   dmg=Math.min(dmg,t.hp);if(dmg<=0)return 0;t.hp-=dmg;
-  if(t.hp<=0&&t.alive){t.alive=false;t.frozen=false;t.burn=null;hlog(`💀 O castelo de ${t.name} caiu!`);}
+  if(t.hp<=0&&t.alive){t.alive=false;t.frozen=false;t.burn=null;hlog(`💀 O castelo de ${t.name} caiu!`);
+    if(!revengeOn(HS.s.players)&&HS.s.players.some(p=>p.hitsTaken)){HS.s.players.forEach(p=>p.hitsTaken=0);hlog('⚔️ 1 contra 1: a vingança foi desligada');}}
   return dmg;
 }
 function startShooting(){
   const s=HS.s;clearTimer();
+  if(!revengeOn(s.players))s.players.forEach(p=>p.hitsTaken=0);
   for(const p of s.players)if(p.alive&&p.burn){const d=applyDamage(p,p.burn.dmg);hlog(`🔥 ${p.name} queimou: -${d}`);
     if(p.burn){p.burn.turns--;if(p.burn.turns<=0)p.burn=null;}}
   if(checkGameOver())return;
@@ -615,7 +619,7 @@ function nextTurn(){
     if(p.frozen){p.frozen=false;p.shot=null;hlog(`❄️ ${p.name} está congelado e perdeu a vez!`);continue;}
     break;
   }
-  const n=p.hitsTaken||0;p.shotsLeft=turnShots(n,p.double);p.shotsTotal=p.shotsLeft;
+  const n=revengeOn(s.players)?(p.hitsTaken||0):0;p.shotsLeft=turnShots(n,p.double);p.shotsTotal=p.shotsLeft;
   p.why=(n>1?'😤':'')+(p.double?'⭐':'');p.hitsTaken=0;p.double=false;
   if(p.shotsTotal>1)hlog(`${p.why} ${p.name}: ${p.shotsTotal} ataques nesta vez!`);
   newShotTurn(p);
@@ -651,7 +655,7 @@ function hostFire(p,yaw,pitch,power){
     const d=applyDamage(t,dmg);per[k]=d;
     r.texts.push({f,x:cx+rnd(-30,30),y:CH+40,z:cz,txt:`-${d}`,c:k===p.slot?'#ffb4b4':'#ffffff'});
     if(k!==p.slot&&d>0){hitEnemy=true;
-      if(t.alive){t.hitsTaken=(t.hitsTaken||0)+1;r.texts.push({f:f+22,x:cx,y:CH+130,z:cz,txt:`😤 x${t.hitsTaken}`,c:'#ffd166'});
+      if(t.alive){if(revengeOn(s.players)){t.hitsTaken=(t.hitsTaken||0)+1;r.texts.push({f:f+22,x:cx,y:CH+130,z:cz,txt:`😤 x${t.hitsTaken}`,c:'#ffd166'});}
         if(sh.freeze&&!t.frozen){t.frozen=true;r.events.push({f,type:'freeze',slot:k});r.texts.push({f:f+14,x:cx,y:CH+90,z:cz,txt:'❄️ Congelado!',c:'#bdf0ff'});}
         if(sh.burn){t.burn={dmg:sh.burn.dmg,turns:sh.burn.turns,by:p.slot};r.texts.push({f:f+14,x:cx,y:CH+90,z:cz,txt:'🔥 Em chamas!',c:'#ffb347'});}}}
   }
@@ -855,7 +859,7 @@ function renderPlayers(){
   S.players.forEach((p,i)=>{const el=$('pr'+i);
     el.style.setProperty('--c',p.color);
     el.className='pr'+(p.alive?'':' dead')+(i===me?' me':'')+(p.connected?'':' off')+(S.phase==='shooting'&&S.current===i?' turn':'')+(el.classList.contains('talk')?' talk':'');
-    const st=(p.shield?'🛡️':'')+(p.mirror?'🪞':'')+(p.smoke?'🌫️':'')+(p.armor?'🦾':'')+(p.double?'⭐':'')+(p.frozen?'❄️':'')+(p.burn?'🔥':'')+(p.alive&&p.hitsTaken?`😤${p.hitsTaken}`:'')+(!p.connected?'📴':'')+(p.away&&p.connected?'💤':'')+(p.mic==='on'?'🎤':p.mic==='muted'?'🔇':'')+(!p.alive?'💀':'')+((S.phase==='auction'||S.phase==='tiebreak')&&p.alive&&!p.hasBid?'⏳':'');
+    const st=(p.shield?'🛡️':'')+(p.mirror?'🪞':'')+(p.smoke?'🌫️':'')+(p.armor?'🦾':'')+(p.double?'⭐':'')+(p.frozen?'❄️':'')+(p.burn?'🔥':'')+(p.alive&&p.hitsTaken&&revengeOn(S.players)?`😤${p.hitsTaken}`:'')+(!p.connected?'📴':'')+(p.away&&p.connected?'💤':'')+(p.mic==='on'?'🎤':p.mic==='muted'?'🔇':'')+(!p.alive?'💀':'')+((S.phase==='auction'||S.phase==='tiebreak')&&p.alive&&!p.hasBid?'⏳':'');
     const pct=Math.max(0,p.hp/MAX_HP*100);
     const h=`<span class="nm">${esc(p.name)} ${st}</span><span class="hpb"><i class="${pct<35?'low':''}" style="width:${pct}%"></i><b>${p.hp}</b></span><span class="ri"><span class="money">🪙${p.money}</span> ${p.shot?SHOTS[p.shot].icon:''}</span>`;
     if(el._h!==h){el._h=h;el.innerHTML=h;}});
@@ -929,7 +933,7 @@ function renderResult(){
   const pd=S.players.filter(p=>p.alive&&p.shot==='pedrinha');
   if(pd.length)rows.push(`<div><span>⚪ Pedrinha</span><span>${pd.map(p=>esc(p.name)).join(', ')}</span></div>`);
   $('resTable').innerHTML=`<div class="tl">${rows.join('')}</div>`;
-  $('resOrder').innerHTML='🎯 '+A.res.map(r=>{const p=S.players[r.slot];const n=turnShots(p.hitsTaken||0,p.double);return`${esc(p.name)}${n>1?` ${p.hitsTaken>1?'😤':''}${p.double?'⭐':''}×${n}`:''}`;}).join(' → ');
+  $('resOrder').innerHTML='🎯 '+A.res.map(r=>{const p=S.players[r.slot];const n=turnShots(revengeOn(S.players)?(p.hitsTaken||0):0,p.double);return`${esc(p.name)}${n>1?` ${p.hitsTaken>1?'😤':''}${p.double?'⭐':''}×${n}`:''}`;}).join(' → ');
 }
 function renderGameOver(){
   const w=S.players[S.winner];
@@ -1574,7 +1578,7 @@ function loop(now){
   castles.forEach((c,i)=>{const el=labelEls[i];if(!el||!WORLD.castles[i])return;const p=S&&S.phase!=='lobby'&&me>=0?S.players[i]:null;const[cx,cz]=CP(i);
     if(!p||(p.smoke&&p.alive&&i!==me)||Math.hypot(camPos.x-cx,camPos.z-cz)<650){el.style.display='none';return;}const s=toScreen(tmp.set(cx,p.alive?255:90,cz));
     if(!s){el.style.display='none';return;}el.style.display='block';el.style.left=s[0]+'px';el.style.top=s[1]+'px';
-    const html=`${esc(p.name)}${i===me?' ★':''}${p.alive&&p.hitsTaken?` 😤${p.hitsTaken}`:''}${p.connected?'':' 📴'}${p.alive?`<div class="bar"><i style="width:${p.hp/MAX_HP*100}%;background:${p.hp<70?'#e63946':'#52c76b'}"></i></div>`:' 💀'}`;
+    const html=`${esc(p.name)}${i===me?' ★':''}${p.alive&&p.hitsTaken&&revengeOn(S.players)?` 😤${p.hitsTaken}`:''}${p.connected?'':' 📴'}${p.alive?`<div class="bar"><i style="width:${p.hp/MAX_HP*100}%;background:${p.hp<70?'#e63946':'#52c76b'}"></i></div>`:' 💀'}`;
     if(el._h!==html){el._h=html;el.innerHTML=html;}});
   for(let i=ftexts.length-1;i>=0;i--){const f=ftexts[i];f.life-=dt;f.p.y+=dt*45;if(f.life<=0){f.el.remove();ftexts.splice(i,1);continue;}
     const s=toScreen(f.p);if(!s){f.el.style.display='none';continue;}f.el.style.display='block';f.el.style.left=s[0]+'px';f.el.style.top=s[1]+'px';f.el.style.opacity=Math.min(1,f.life/0.5);}
