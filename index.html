@@ -306,6 +306,7 @@ const ITEMS=Object.assign({},SHOTS,DEFENSES);
 const AUCTION_KEYS=Object.keys(SHOTS).filter(k=>SHOTS[k].tier>0);
 const DEF_KEYS=Object.keys(DEFENSES);
 const revengeShots=n=>n>=1?Math.min(REVENGE_CAP,2**(n-1)):1;
+const TERRAIN_X3=['missil','meteoro','bomba'];
 const DOUBLE_ROUND=5,isDoubleRound=r=>r>0&&r%DOUBLE_ROUND===0;
 const turnShots=(n,dbl,round)=>Math.min(REVENGE_CAP,revengeShots(n)*(dbl?2:1)*(isDoubleRound(round)?2:1));
 const REVENGE_MIN_ALIVE=3;
@@ -748,7 +749,8 @@ function hostFire(p,yaw,pitch,power){
         if(sh.burn){t.burn={dmg:sh.burn.dmg,turns:sh.burn.turns,by:p.slot};r.events.push({f:f+8,type:'burn',slot:k});r.texts.push({f:f+14,x:cx,y:CH+90,z:cz,txt:'🔥 Em chamas!',c:'#ffb347'});}}}
   }
   if(hitEnemy){const g=HIT_GOLD+(highHit?HIGH_GOLD:0);p.money+=g;const L=launchPoint(p.slot);r.texts.push({f:Math.min(...Object.values(byT).map(o=>o.f))+8,x:L.x,y:L.y+60,z:L.z,txt:`+🪙${g}`,c:'#ffe066'});}
-  for(const e of r.explosions){if(e.reflect||e.mirrored)continue;const c={id:s.world.nc++,x:e.x,z:e.z,r:Math.round(Math.max(70,e.rad*1.25)),d:Math.round(24+sh.dmg*1.1)};
+  const TM=TERRAIN_X3.includes(key)?3:2;
+  for(const e of r.explosions){if(e.reflect||e.mirrored)continue;const c={id:s.world.nc++,x:e.x,z:e.z,r:Math.round(Math.max(70,e.rad*1.25)*(1+0.25*(TM-1))),d:Math.round((24+sh.dmg*1.1)*TM)};
     s.world.craters.push(c);r.craters.push(Object.assign({f:e.f},c));}
   WORLD=prevW;
   const parts=Object.keys(per).map(k=>`${+k===p.slot?'o próprio castelo':s.players[k].name} (-${per[k]})`).concat(notes);
