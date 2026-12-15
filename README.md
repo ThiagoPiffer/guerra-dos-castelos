@@ -4,7 +4,7 @@ Jogo multiplayer no navegador (2 a 10 jogadores), no estilo Angry Birds: castelo
 
 **Jogar:** https://thiagopiffer.github.io/guerra-dos-castelos/
 
-- Quem cria a sala recebe um código e manda o link ("copiar link") para os amigos.
+- Salas abertas aparecem numa lista na tela inicial (anúncio via broker MQTT público; some quando o anfitrião sai). Também dá para entrar pelo código/link.
 - Mapa e posições dos castelos são sorteados a cada partida.
 - Dinheiro: começa com $20; cada castelo inimigo acertado vale +$10.
 - Leilão: metade dos jogadores vivos em cartas (máx. 5). Cada um escolhe uma carta e dá lance secreto ($1 em $1). Maior lance leva e paga; quem perde não paga e atira a Pedrinha. Empate: disputa de novo só valendo lance maior.
