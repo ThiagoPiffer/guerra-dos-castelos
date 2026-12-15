@@ -118,6 +118,7 @@ details ul{padding-left:18px;margin:6px 0}
 .card.pick:hover{transform:translateY(-3px)}
 .card.sel{outline:5px solid #ef476f;transform:translateY(-4px);background:#fff0f3}
 .card .yours{font-weight:900;color:#ef476f}
+.card .mk{font-size:13px;letter-spacing:2px;color:#ef476f;font-weight:900;min-height:16px}
 .hint{font-size:13px;margin:0;color:#7a5c3e}
 .bidrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
 .bidrow input[type=number]{width:90px;text-align:center}
@@ -180,8 +181,11 @@ th{font-size:12px;color:#7a5c3e}
       <summary>Como jogar</summary>
       <ul>
         <li>De 2 a 10 jogadores. Cada um tem um castelo com <b>200 de vida</b>. O mapa e as posições mudam a cada partida.</li>
-        <li><b>Dinheiro:</b> todo mundo começa com $20. Cada castelo inimigo que você acerta vale <b>+$10</b>. Não tem outra renda: gaste com cuidado!</li>
-        <li><b>Leilão:</b> a cada rodada aparecem cartas de tiro (metade do número de jogadores vivos, no máximo 5). Cada um escolhe <b>uma carta</b> e dá um lance secreto (de $1 em $1). Em cada carta o maior lance leva e paga. Quem perde não paga nada e atira a ⚪ Pedrinha.</li>
+        <li>🪙 <b>Gold:</b> começa com 2. Ganha <b>+1 por rodada</b> e <b>+1 cada vez que acerta</b> alguém.</li>
+        <li>●○○ <b>Marquinhas:</b> cada vez que você compra um item de ataque, ganha uma marquinha nele. Na <b>3ª compra do mesmo item</b>: ⭐ <b>ataque duplo</b> (2 ataques na sua vez).</li>
+        <li>🛡️ <b>Defesa:</b> a cada 3 rodadas o leilão traz também um item de defesa: Escudo (bloqueia o próximo ataque), Vida (+60), Cortina de Fumaça (some do mapa por 2 rodadas), Espelho (devolve o próximo ataque) e Armadura (metade do dano por 2 rodadas).</li>
+        <li>🔁 <b>Repescagem:</b> item que ninguém levou vai a leilão de novo, só para quem ficou sem nada.</li>
+        <li><b>Leilão:</b> a cada rodada aparecem cartas de tiro (metade do número de jogadores vivos, no máximo 5). Cada um escolhe <b>uma carta</b> e dá um lance secreto em gold. Em cada carta o maior lance leva e paga. Quem perde não paga nada e atira a ⚪ Pedrinha.</li>
         <li><b>Empate:</b> se dois ou mais dão o mesmo maior lance, eles disputam de novo, só valendo lance <b>maior</b> que o do empate. Quem não puder ou não quiser subir, desiste. Se todo mundo desistir, a carta fica sem dono!</li>
         <li>😤 <b>Vingança:</b> cada ataque que você leva entre uma vez sua e a próxima é contado. Na sua vez você atira 1 vez se levou 1 ataque, 2 se levou 2, 4 se levou 3, 8 se levou 4 ou mais. A injustiça é cobrada!</li>
         <li><b>Mira:</b> gire para o castelo que quer acertar, escolha o ângulo e <b>arraste para trás</b> como um estilingue. Arrastar para o lado ajusta a direção. O <b>vento</b> muda a cada tiro!</li>
@@ -239,13 +243,13 @@ th{font-size:12px;color:#7a5c3e}
 const G=620,VMAX=1800,WIND_K=11,PR=10;
 const HALF=85,CH=165,LAUNCH_Y=182,MAX_HP=200,MAX_PLAYERS=10,MAX_CARDS=5;
 const COLORS=['#e63946','#2a7de1','#2bb673','#f08c00','#9b51e0','#e9c400','#ff5fa2','#17c3d6','#8d5a2b','#4a4e69'];
-const START_MONEY=20,HIT_MONEY=10,REVENGE_CAP=8;
+const START_MONEY=2,ROUND_GOLD=1,HIT_GOLD=1,REVENGE_CAP=8,MARKS_FOR_DOUBLE=3,DEF_EVERY=3;
 const AUCTION_MS=40000,TIE_MS=25000,TIE_ANIM_MS=2800,SHOT_MS=40000,RESULT_MS=8000,GRACE_MS=20000,HB_MS=2500,HB_TIMEOUT=13000;
 const PREFIX='guerracastelos-';
 const QS=new URLSearchParams(location.search);
 const LOCAL=QS.has('local');
 const PEER_OPTS=QS.get('ps')?{host:QS.get('ps').split(':')[0],port:+QS.get('ps').split(':')[1],path:'/',secure:false,debug:1}:{debug:1};
-const TIERS={0:{name:'Básico',color:'#a08060'},1:{name:'Comum',color:'#7d8597'},2:{name:'Raro',color:'#2f80ed'},3:{name:'Épico',color:'#9b51e0'},4:{name:'Lendário',color:'#e0a800'}};
+const TIERS={5:{name:'Defesa',color:'#06a77d'},0:{name:'Básico',color:'#a08060'},1:{name:'Comum',color:'#7d8597'},2:{name:'Raro',color:'#2f80ed'},3:{name:'Épico',color:'#9b51e0'},4:{name:'Lendário',color:'#e0a800'}};
 const SHOTS={
   pedrinha:{tier:0,name:'Pedrinha',icon:'⚪',dmg:14,radius:40,desc:'Tiro básico de quem ficou sem carta.'},
   pedra:  {tier:1,name:'Pedra',icon:'🪨',dmg:20,radius:45,desc:'Simples e confiável.'},
@@ -257,8 +261,18 @@ const SHOTS={
   meteoro:{tier:4,name:'Meteoro',icon:'☄️',dmg:55,radius:130,windMul:0.3,desc:'Devastador e pesado. Quase não sente o vento.'},
   missil: {tier:4,name:'Míssil',icon:'🚀',dmg:45,radius:75,windMul:0,speed:1.12,desc:'Mais rápido e imune ao vento.'},
 };
+const DEFENSES={
+  escudo:  {tier:5,def:true,name:'Escudo',icon:'🛡️',desc:'Bloqueia totalmente o próximo ataque que acertar você.'},
+  vida:    {tier:5,def:true,name:'Vida',icon:'❤️',desc:'Recupera 60 de vida na hora.'},
+  fumaca:  {tier:5,def:true,name:'Cortina de Fumaça',icon:'🌫️',desc:'Esconde seu castelo numa fumaça enorme por 2 rodadas: some do mapa e da mira dos outros.'},
+  espelho: {tier:5,def:true,name:'Espelho',icon:'🪞',desc:'O próximo ataque que acertar você volta para quem atirou.'},
+  armadura:{tier:5,def:true,name:'Armadura',icon:'🦾',desc:'Você leva só metade do dano por 2 rodadas.'},
+};
+const ITEMS=Object.assign({},SHOTS,DEFENSES);
 const AUCTION_KEYS=Object.keys(SHOTS).filter(k=>SHOTS[k].tier>0);
+const DEF_KEYS=Object.keys(DEFENSES);
 const revengeShots=n=>n>=1?Math.min(REVENGE_CAP,2**(n-1)):1;
+const turnShots=(n,dbl)=>Math.min(REVENGE_CAP,revengeShots(n)*(dbl?2:1));
 
 // ================= MUNDO (aleatório por partida) =================
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
@@ -396,7 +410,7 @@ function hbroadcast(extra){
 }
 function setTimer(ms,fn){clearTimeout(HS.timer);HS.s.timerEnd=Date.now()+ms;HS.timer=setTimeout(fn,ms);}
 function clearTimer(){clearTimeout(HS.timer);HS.timer=null;HS.s.timerEnd=0;}
-function newPlayer(slot,name,cid,token){return{slot,name,cid,token,color:COLORS[slot],hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hitsTaken:0,shotsLeft:0,shotsTotal:0,connected:true,away:false,mic:'off',pid:null,goneAt:0,lastSeen:Date.now(),hasBid:false};}
+function newPlayer(slot,name,cid,token){return{slot,name,cid,token,color:COLORS[slot],hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:false,mirror:false,smoke:0,armor:0,connected:true,away:false,mic:'off',pid:null,goneAt:0,lastSeen:Date.now(),hasBid:false};}
 function reslot(){HS.s.players.forEach((p,i)=>{p.slot=i;p.color=COLORS[i];if(p.connected)sendTo(p.cid,{t:'welcome',you:i});});}
 const isGone=p=>!p.connected&&Date.now()-p.goneAt>=GRACE_MS;
 function pidFor(cid){return cid==='self'?(net&&net.peer?net.peer.id:null):(HS.pids[cid]||null);}
@@ -442,7 +456,7 @@ function hostLost(p){
 function graceCheck(){
   if(!HS)return;const s=HS.s;
   for(const p of s.players){if(!isGone(p))continue;
-    if(s.phase==='auction'&&p.alive&&!p.hasBid){HS.bids[p.slot]={card:-1,amount:0};p.hasBid=true;}
+    if(s.phase==='auction'&&!p.hasBid){HS.bids[p.slot]={card:-1,amount:0};p.hasBid=true;}
     if(s.phase==='tiebreak'&&!p.hasBid){HS.tieBids[p.slot]=-1;p.hasBid=true;}
     if(s.phase==='shooting'&&s.current===p.slot&&!s.animating){hlog(`📴 ${p.name} não voltou, vez pulada`);p.shot=null;p.shotsLeft=0;hbroadcast();nextTurn();return;}
   }
@@ -458,7 +472,7 @@ setInterval(()=>{
 
 function hostStartGame(){
   const s=HS.s;s.closing=false;
-  s.players.forEach(p=>Object.assign(p,{hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hasBid:false,hitsTaken:0,shotsLeft:0,shotsTotal:0}));
+  s.players.forEach(p=>Object.assign(p,{hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hasBid:false,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:false,mirror:false,smoke:0,armor:0}));
   s.world=genWorld(s.players.length,(Math.random()*2**31)|0);
   s.round=0;s.winner=-1;s.log=[];s.ties=[];s.shotNo=0;hlog('⚔️ Que comece a guerra!');startAuction();
 }
@@ -467,21 +481,32 @@ function hostRestart(){
   if(s.players.length<2){s.phase='lobby';s.closing=false;hlog('Aguardando jogadores...');hbroadcast();return;}
   hostStartGame();
 }
-function allBid(){return HS.s.players.every(p=>!p.alive||p.hasBid);}
+function allBid(){return HS.s.players.every(p=>p.hasBid);}
 function numCards(){return Math.min(MAX_CARDS,Math.max(1,Math.ceil(HS.s.players.filter(p=>p.alive).length/2)));}
+function wonThisRound(p){const A=HS.s.auction;return!!(A&&A.cards.some(c=>c.winner===p.slot));}
 function startAuction(){
   const s=HS.s;s.round++;
-  const pool=[...AUCTION_KEYS].sort(()=>Math.random()-.5).slice(0,numCards());
-  s.offers=pool.sort((a,b)=>SHOTS[b].tier-SHOTS[a].tier);
-  HS.bids={};HS.tieBids={};s.auction=null;s.ties=[];s.current=-1;s.phase='auction';
-  s.players.forEach(p=>{p.shot=null;p.hasBid=!p.alive;
-    if(p.alive&&(isGone(p)||p.money<1)){HS.bids[p.slot]={card:-1,amount:0};p.hasBid=true;}});
+  s.players.forEach(p=>{if(!p.alive)return;p.money+=ROUND_GOLD;if(p.smoke>0)p.smoke--;if(p.armor>0)p.armor--;});
+  const keys=[...AUCTION_KEYS].sort(()=>Math.random()-.5).slice(0,numCards()).sort((a,b)=>SHOTS[b].tier-SHOTS[a].tier);
+  if(s.round%DEF_EVERY===0){keys.push(DEF_KEYS[Math.floor(Math.random()*DEF_KEYS.length)]);hlog('🛡️ Rodada com item de defesa no leilão!');}
+  s.offers=keys;
+  s.auction={cards:keys.map(shot=>({shot,bids:[],winner:-1,price:0,ties:[],burned:false})),stage:1,avail:keys.map((_,i)=>i),res:null};
+  s.ties=[];s.current=-1;
+  s.players.forEach(p=>p.shot=null);
+  beginBidding();
+}
+function beginBidding(){
+  const s=HS.s;HS.bids={};HS.tieBids={};s.phase='auction';
+  s.players.forEach(p=>{
+    const elig=p.alive&&(s.auction.stage===1||!wonThisRound(p));
+    p.hasBid=!elig;
+    if(elig&&(isGone(p)||p.money<1)){HS.bids[p.slot]={card:-1,amount:0};p.hasBid=true;}});
   setTimer(AUCTION_MS,resolveAuction);hbroadcast();
   if(allBid())resolveAuction();
 }
 function hostBid(p,amount,card){
-  const s=HS.s;if(s.phase!=='auction'||!p.alive||p.hasBid)return;
-  card=Number.isInteger(card)&&card>=0&&card<s.offers.length?card:-1;
+  const s=HS.s;if(s.phase!=='auction'||p.hasBid)return;
+  card=Number.isInteger(card)&&s.auction.avail.includes(card)?card:-1;
   amount=Math.floor(Number(amount)||0);
   if(card>=0&&(amount<1||amount>p.money))return;
   HS.bids[p.slot]=card<0?{card:-1,amount:0}:{card,amount};p.hasBid=true;hbroadcast();
@@ -489,21 +514,20 @@ function hostBid(p,amount,card){
 }
 function resolveAuction(){
   const s=HS.s;if(s.phase!=='auction')return;clearTimer();
-  const alive=s.players.filter(p=>p.alive);
-  const cards=s.offers.map(shot=>({shot,bids:[],winner:-1,price:0,ties:[],burned:false}));
-  for(const p of alive){const b=HS.bids[p.slot];if(b&&b.card>=0&&b.amount>=1)cards[b.card].bids.push({slot:p.slot,amount:b.amount});}
-  s.auction={cards,res:null};s.ties=[];
-  cards.forEach((c,i)=>{if(!c.bids.length)return;
+  const A=s.auction;s.ties=[];
+  for(const i of A.avail){const c=A.cards[i];c.bids=[];c.burned=false;c.ties=[];}
+  for(const p of s.players){const b=HS.bids[p.slot];if(p.alive&&b&&b.card>=0&&b.amount>=1&&A.avail.includes(b.card))A.cards[b.card].bids.push({slot:p.slot,amount:b.amount});}
+  for(const i of A.avail){const c=A.cards[i];if(!c.bids.length)continue;
     const max=Math.max(...c.bids.map(b=>b.amount)),top=c.bids.filter(b=>b.amount===max);
     if(top.length===1){c.winner=top[0].slot;c.price=max;}
-    else{s.ties.push({card:i,min:max+1,amount:max,players:top.map(b=>b.slot),round:1});c.ties.push({amount:max,players:top.map(b=>b.slot),raises:null});}});
-  if(s.ties.length)startTiebreak();else finalizeAuction();
+    else{s.ties.push({card:i,min:max+1,amount:max,players:top.map(b=>b.slot),round:1});c.ties.push({amount:max,players:top.map(b=>b.slot),raises:null});}}
+  if(s.ties.length)startTiebreak();else afterStage();
 }
 function startTiebreak(){
   const s=HS.s;clearTimer();s.phase='tiebreak';HS.tieBids={};
   const inTie=new Set();
   for(const t of s.ties){
-    hlog(`⚔️ EMPATE em ${SHOTS[s.auction.cards[t.card].shot].name}: ${t.players.map(i=>s.players[i].name).join(' × ')} ($${t.amount})`);
+    hlog(`⚔️ EMPATE em ${ITEMS[s.auction.cards[t.card].shot].name}: ${t.players.map(i=>s.players[i].name).join(' × ')} (🪙${t.amount})`);
     for(const sl of t.players){inTie.add(sl);const p=s.players[sl];p.hasBid=false;
       if(isGone(p)||p.money<t.min){HS.tieBids[sl]=-1;p.hasBid=true;}}}
   s.players.forEach(p=>{if(!inTie.has(p.slot))p.hasBid=true;});
@@ -526,23 +550,43 @@ function resolveTiebreak(){
     const raises=t.players.map(sl=>({slot:sl,amount:HS.tieBids[sl]??-1}));
     c.ties[c.ties.length-1].raises=raises;
     const ok=raises.filter(b=>b.amount>=t.min);
-    if(!ok.length){c.burned=true;hlog(`💸 Ninguém subiu o lance: ${SHOTS[c.shot].name} ficou sem dono!`);continue;}
+    if(!ok.length){c.burned=true;hlog(`💸 Ninguém subiu: ${ITEMS[c.shot].name} ficou sem dono`);continue;}
     const max=Math.max(...ok.map(b=>b.amount)),top=ok.filter(b=>b.amount===max);
     if(top.length===1){c.winner=top[0].slot;c.price=max;}
     else{nt.push({card:t.card,min:max+1,amount:max,players:top.map(b=>b.slot),round:t.round+1});c.ties.push({amount:max,players:top.map(b=>b.slot),raises:null});}
   }
-  s.ties=nt;if(nt.length)startTiebreak();else finalizeAuction();
+  s.ties=nt;if(nt.length)startTiebreak();else afterStage();
+}
+function afterStage(){
+  const s=HS.s,A=s.auction;
+  if(A.stage===1){
+    const unsold=A.avail.filter(i=>A.cards[i].winner<0);
+    const elig=s.players.filter(p=>p.alive&&!wonThisRound(p)&&p.money>=1&&!isGone(p));
+    if(unsold.length&&elig.length){A.stage=2;A.avail=unsold;
+      hlog(`🔁 Repescagem: ${unsold.map(i=>ITEMS[A.cards[i].shot].icon).join(' ')} de novo para quem ficou sem nada`);
+      beginBidding();return;}
+  }
+  finalizeAuction();
+}
+function applyDefense(p,key){
+  if(key==='escudo')p.shield=true;
+  else if(key==='espelho')p.mirror=true;
+  else if(key==='fumaca')p.smoke=2;
+  else if(key==='armadura')p.armor=2;
+  else if(key==='vida')p.hp=Math.min(MAX_HP,p.hp+60);
 }
 function finalizeAuction(){
-  const s=HS.s;clearTimer();const alive=s.players.filter(p=>p.alive);const res=[];
-  for(const c of s.auction.cards)if(c.winner>=0){const p=s.players[c.winner];p.money-=c.price;p.shot=c.shot;res.push({slot:p.slot,shot:c.shot,paid:c.price,won:true});
-    hlog(`🔨 ${p.name} levou ${SHOTS[c.shot].icon} ${SHOTS[c.shot].name} por $${c.price}`);}
-  res.sort((a,b)=>b.paid-a.paid||SHOTS[b.shot].tier-SHOTS[a.shot].tier);
-  for(const p of alive)if(!res.some(r=>r.slot===p.slot)){p.shot='pedrinha';const b=HS.bids[p.slot];res.push({slot:p.slot,shot:'pedrinha',paid:0,won:false,tried:!!(b&&b.card>=0)});}
-  const losers=res.filter(r=>!r.won).map(r=>s.players[r.slot].name);
-  if(losers.length)hlog(`⚪ Atiram a Pedrinha: ${losers.join(', ')}`);
-  s.auction.res=res;s.order=res.map(r=>r.slot);s.ties=[];
-  s.players.forEach(p=>p.hasBid=false);
+  const s=HS.s;clearTimer();const A=s.auction;const res=[];
+  for(const c of A.cards)if(c.winner>=0){const p=s.players[c.winner],it=ITEMS[c.shot];p.money-=c.price;
+    if(it.def){applyDefense(p,c.shot);}
+    else{p.shot=c.shot;p.marks[c.shot]=(p.marks[c.shot]||0)+1;
+      if(p.marks[c.shot]>=MARKS_FOR_DOUBLE){p.marks[c.shot]=0;p.double=true;hlog(`⭐ ${p.name} comprou ${it.name} pela ${MARKS_FOR_DOUBLE}ª vez: ATAQUE DUPLO!`);}}
+    res.push({slot:p.slot,shot:c.shot,paid:c.price,won:true});
+    hlog(`🔨 ${p.name} levou ${it.icon} ${it.name} por 🪙${c.price}`);}
+  res.sort((a,b)=>b.paid-a.paid||ITEMS[b.shot].tier-ITEMS[a.shot].tier);
+  for(const p of s.players)if(p.alive&&!res.some(r=>r.slot===p.slot))res.push({slot:p.slot,shot:'pedrinha',paid:0,won:false});
+  s.players.forEach(p=>{if(p.alive&&!p.shot)p.shot='pedrinha';p.hasBid=false;});
+  A.res=res;s.order=res.map(r=>r.slot);s.ties=[];
   s.phase='auctionResult';setTimer(RESULT_MS,startShooting);hbroadcast();
 }
 function applyDamage(t,dmg){
@@ -571,8 +615,9 @@ function nextTurn(){
     if(p.frozen){p.frozen=false;p.shot=null;hlog(`❄️ ${p.name} está congelado e perdeu a vez!`);continue;}
     break;
   }
-  const n=p.hitsTaken||0;p.shotsLeft=revengeShots(n);p.shotsTotal=p.shotsLeft;p.hitsTaken=0;
-  if(p.shotsTotal>1)hlog(`😤 ${p.name} levou ${n} ataques: VINGANÇA com ${p.shotsTotal} tiros!`);
+  const n=p.hitsTaken||0;p.shotsLeft=turnShots(n,p.double);p.shotsTotal=p.shotsLeft;
+  p.why=(n>1?'😤':'')+(p.double?'⭐':'');p.hitsTaken=0;p.double=false;
+  if(p.shotsTotal>1)hlog(`${p.why} ${p.name}: ${p.shotsTotal} ataques nesta vez!`);
   newShotTurn(p);
 }
 function hostFire(p,yaw,pitch,power){
@@ -585,24 +630,27 @@ function hostFire(p,yaw,pitch,power){
   const key=p.shot,sh=SHOTS[key];
   const alive=s.players.filter(q=>q.alive).map(q=>q.slot);
   const r=simulate(p.slot,yaw,pitch,power,s.wind,key,alive);
-  const per={},firstF={};
-  for(const h of r.hits){
-    const t=s.players[h.slot];if(!t.alive)continue;
-    const d=applyDamage(t,h.dmg);per[h.slot]=(per[h.slot]||0)+d;if(firstF[h.slot]===undefined)firstF[h.slot]=h.f;
-    const[cx,cz]=CP(h.slot);
-    r.texts.push({f:h.f,x:cx+rnd(-30,30),y:CH+40,z:cz,txt:`-${d}`,c:h.slot===p.slot?'#ffb4b4':'#ffffff'});
-    if(t.alive&&h.slot!==p.slot){
-      if(sh.freeze&&!t.frozen){t.frozen=true;r.texts.push({f:h.f+14,x:cx,y:CH+90,z:cz,txt:'❄️ Congelado!',c:'#bdf0ff'});}
-      if(sh.burn){t.burn={dmg:sh.burn.dmg,turns:sh.burn.turns,by:p.slot};r.texts.push({f:h.f+14,x:cx,y:CH+90,z:cz,txt:'🔥 Em chamas!',c:'#ffb347'});}
+  const byT={},per={},notes=[];let hitEnemy=false;
+  for(const h of r.hits){const o=byT[h.slot]||(byT[h.slot]={dmg:0,f:h.f});o.dmg+=h.dmg;}
+  for(const k of Object.keys(byT).map(Number)){
+    const t=s.players[k];if(!t.alive)continue;let{dmg,f}=byT[k];const[cx,cz]=CP(k);
+    if(k!==p.slot){
+      if(t.mirror){t.mirror=false;const d=applyDamage(p,dmg);const L=CP(p.slot);
+        r.texts.push({f,x:cx,y:CH+90,z:cz,txt:'🪞 Refletiu!',c:'#e0fbfc'});r.texts.push({f:f+12,x:L[0],y:CH+40,z:L[1],txt:`-${d}`,c:'#ffb4b4'});
+        notes.push(`🪞 ${t.name} refletiu (-${d} em ${p.name})`);continue;}
+      if(t.shield){t.shield=false;r.texts.push({f,x:cx,y:CH+90,z:cz,txt:'🛡️ Bloqueou!',c:'#bde0fe'});notes.push(`🛡️ ${t.name} bloqueou`);continue;}
+      if(t.armor>0)dmg=Math.ceil(dmg/2);
     }
+    const d=applyDamage(t,dmg);per[k]=d;
+    r.texts.push({f,x:cx+rnd(-30,30),y:CH+40,z:cz,txt:`-${d}`,c:k===p.slot?'#ffb4b4':'#ffffff'});
+    if(k!==p.slot&&d>0){hitEnemy=true;
+      if(t.alive){t.hitsTaken=(t.hitsTaken||0)+1;r.texts.push({f:f+22,x:cx,y:CH+130,z:cz,txt:`😤 x${t.hitsTaken}`,c:'#ffd166'});
+        if(sh.freeze&&!t.frozen){t.frozen=true;r.texts.push({f:f+14,x:cx,y:CH+90,z:cz,txt:'❄️ Congelado!',c:'#bdf0ff'});}
+        if(sh.burn){t.burn={dmg:sh.burn.dmg,turns:sh.burn.turns,by:p.slot};r.texts.push({f:f+14,x:cx,y:CH+90,z:cz,txt:'🔥 Em chamas!',c:'#ffb347'});}}}
   }
-  const enemies=Object.keys(per).map(Number).filter(k=>k!==p.slot);
-  for(const k of enemies){const t=s.players[k];if(t.alive){t.hitsTaken=(t.hitsTaken||0)+1;
-    const[cx,cz]=CP(k);r.texts.push({f:firstF[k]+22,x:cx,y:CH+130,z:cz,txt:`😤 x${t.hitsTaken}`,c:'#ffd166'});}}
-  const gain=enemies.length*HIT_MONEY;
-  if(gain){p.money+=gain;const L=launchPoint(p.slot);r.texts.push({f:Math.min(...enemies.map(k=>firstF[k]))+8,x:L.x,y:L.y+60,z:L.z,txt:`+$${gain}`,c:'#a6ff6b'});}
-  const parts=Object.keys(per).map(k=>`${+k===p.slot?'o próprio castelo':s.players[k].name} (-${per[k]})`);
-  if(parts.length)hlog(`${sh.icon} ${p.name} acertou ${parts.join(', ')}${gain?` e ganhou $${gain}`:''}`);
+  if(hitEnemy){p.money+=HIT_GOLD;const L=launchPoint(p.slot);r.texts.push({f:Math.min(...Object.values(byT).map(o=>o.f))+8,x:L.x,y:L.y+60,z:L.z,txt:`+🪙${HIT_GOLD}`,c:'#ffe066'});}
+  const parts=Object.keys(per).map(k=>`${+k===p.slot?'o próprio castelo':s.players[k].name} (-${per[k]})`).concat(notes);
+  if(parts.length)hlog(`${sh.icon} ${p.name}: ${parts.join(', ')}`);
   else{hlog(`${sh.icon} ${p.name} errou!`);const e=r.explosions[r.explosions.length-1];if(e)r.texts.push({f:r.frames,x:e.x,y:e.y+60,z:e.z,txt:'Errou!',c:'#ffffff'});}
   p.shotsLeft=Math.max(0,(p.shotsLeft||1)-1);if(p.shotsLeft<=0)p.shot=null;
   s.animating=true;hbroadcast({t:'shot',r});
@@ -698,12 +746,12 @@ function applyState(s,fromAnim){
     });
   }
   if(prev&&prev.phase==='lobby'&&s.phase!=='lobby'){flash('⚔️ Guerra!');keepAwake();}
-  if((!prev||prev.phase!=='auction')&&s.phase==='auction'){bidSentRound=-1;sfx('coin');}
+  if((!prev||prev.phase!=='auction')&&s.phase==='auction')sfx('coin');
   if(s.phase==='tiebreak'&&tieShown!==s.tieKey){tieShown=s.tieKey;showTieFx();}
   const tk=s.phase==='shooting'?`${s.round}:${s.turnIdx}:${s.current}:${s.shotNo}`:'';
   if(tk!==lastTurnKey){lastTurnKey=tk;fired=false;remoteAim=null;aiming=null;
     const cp=tk?s.players[s.current]:null;
-    if(cp&&cp.shotsTotal>1&&cp.shotsLeft===cp.shotsTotal){flash(s.current===me?`😤 VINGANÇA! ${cp.shotsTotal} tiros`:`😤 ${cp.name}: ${cp.shotsTotal} tiros!`);if(s.current===me)sfx('tick');}
+    if(cp&&cp.shotsTotal>1&&cp.shotsLeft===cp.shotsTotal){flash(`${cp.why} ${s.current===me?'':cp.name+': '}${cp.shotsTotal} ataques!`);if(s.current===me)sfx('tick');}
     else if(tk&&s.current===me){flash(cp&&cp.shotsTotal>1?`🎯 Mais um tiro! (${cp.shotsTotal-cp.shotsLeft+1}/${cp.shotsTotal})`:'🎯 SUA VEZ!');sfx('tick');}
     if(tk&&s.current===me&&(myAim.yaw===null||myAim.forRound!==s.world.seed)){myAim.yaw=defaultYaw(me);myAim.forRound=s.world.seed;}}
   syncCastles();updateUI();voiceSync();voiceUI();
@@ -750,7 +798,7 @@ function updateNetBanner(){
   else showNet('');
 }
 const nameDot=i=>`<span class="dot" style="background:${S.players[i].color}"></span> ${esc(S.players[i].name)}`;
-function shotCountTxt(p){return p&&p.shotsTotal>1?` · tiro ${p.shotsTotal-p.shotsLeft+(S.animating||anim?0:1)}/${p.shotsTotal} 😤`:'';}
+function shotCountTxt(p){return p&&p.shotsTotal>1?` · ${Math.min(p.shotsTotal,p.shotsTotal-p.shotsLeft+1)}/${p.shotsTotal} ${p.why}`:'';}
 
 function updateUI(){
   if(!S||me<0){show('lobby',true);show('waiting',false);show('hud',false);show('board',false);show('mini',false);show('aimCtl',false);show('turnPill',false);show('myShot',false);show('tiePanel',false);return;}
@@ -778,7 +826,7 @@ function updateUI(){
   const ca=canAim();show('aimCtl',ca);if(ca)renderTargets();
   const mp=S.players[me];
   if(mp&&mp.shot&&ph==='shooting'&&(!ca||wide)){const sh=SHOTS[mp.shot];
-    $('myShot').innerHTML=`Seu tiro:<br><b>${sh.icon} ${sh.name}</b> <span style="color:${TIERS[sh.tier].color};font-weight:bold">${TIERS[sh.tier].name}</span><div class="d">${sh.desc} · dano ${sh.dmg}${sh.split?' ×3':''}</div>${mp.hitsTaken?`<div class="d">😤 Levou ${mp.hitsTaken} ataque(s): sua vez vai ter ${revengeShots(mp.hitsTaken)} tiro(s)</div>`:''}`;show('myShot',true);}
+    $('myShot').innerHTML=`Seu tiro:<br><b>${sh.icon} ${sh.name}</b> <span style="color:${TIERS[sh.tier].color};font-weight:bold">${TIERS[sh.tier].name}</span><div class="d">💥${sh.dmg}${sh.split?'×3':''}${sh.tier>0?' · '+markDots(mp.marks[mp.shot]||0):''}</div>${[mp.shield&&'🛡️ escudo',mp.mirror&&'🪞 espelho',mp.smoke&&'🌫️ fumaça '+mp.smoke,mp.armor&&'🦾 armadura '+mp.armor].filter(Boolean).map(x=>`<div class="d">${x}</div>`).join('')}`;show('myShot',true);}
   else show('myShot',false);
   $('feed').innerHTML=(ca&&!wide)||ph==='auction'||ph==='tiebreak'||ph==='auctionResult'?'':(S.log||[]).slice(-3).map(l=>`<div>${esc(l)}</div>`).join('');
   updateNetBanner();
@@ -798,12 +846,13 @@ function renderPlayers(){
   S.players.forEach((p,i)=>{const el=$('pr'+i);
     el.style.setProperty('--c',p.color);
     el.className='pr'+(p.alive?'':' dead')+(i===me?' me':'')+(p.connected?'':' off')+(S.phase==='shooting'&&S.current===i?' turn':'')+(el.classList.contains('talk')?' talk':'');
-    const st=(p.frozen?'❄️':'')+(p.burn?'🔥':'')+(p.alive&&p.hitsTaken?`😤${p.hitsTaken}`:'')+(!p.connected?'📴':'')+(p.away&&p.connected?'💤':'')+(p.mic==='on'?'🎤':p.mic==='muted'?'🔇':'')+(!p.alive?'💀':'')+((S.phase==='auction'||S.phase==='tiebreak')&&p.alive&&!p.hasBid?'⏳':'');
+    const st=(p.shield?'🛡️':'')+(p.mirror?'🪞':'')+(p.smoke?'🌫️':'')+(p.armor?'🦾':'')+(p.double?'⭐':'')+(p.frozen?'❄️':'')+(p.burn?'🔥':'')+(p.alive&&p.hitsTaken?`😤${p.hitsTaken}`:'')+(!p.connected?'📴':'')+(p.away&&p.connected?'💤':'')+(p.mic==='on'?'🎤':p.mic==='muted'?'🔇':'')+(!p.alive?'💀':'')+((S.phase==='auction'||S.phase==='tiebreak')&&p.alive&&!p.hasBid?'⏳':'');
     const pct=Math.max(0,p.hp/MAX_HP*100);
-    const h=`<span class="nm">${esc(p.name)} ${st}</span><span class="hpb"><i class="${pct<35?'low':''}" style="width:${pct}%"></i><b>${p.hp}</b></span><span class="ri"><span class="money">$${p.money}</span> ${p.shot?SHOTS[p.shot].icon:''}</span>`;
+    const h=`<span class="nm">${esc(p.name)} ${st}</span><span class="hpb"><i class="${pct<35?'low':''}" style="width:${pct}%"></i><b>${p.hp}</b></span><span class="ri"><span class="money">🪙${p.money}</span> ${p.shot?SHOTS[p.shot].icon:''}</span>`;
     if(el._h!==h){el._h=h;el.innerHTML=h;}});
 }
-let bidCard=-1,bidDraft=1,bidCardRound=-1;
+let bidCard=-1,bidDraft=1,bidCardKey='',bidSentKey='';
+const aucKey=()=>S.round+':'+(S.auction?S.auction.stage:1);
 function stepperHTML(id,min,max,val){return`<span class="stepper"><button class="small" data-st="-1" data-for="${id}">−</button><input type="number" id="${id}" min="${min}" max="${max}" value="${val}" inputmode="numeric"><button class="small" data-st="1" data-for="${id}">+</button></span>`;}
 function wireStepper(root,id,min,max,onv){
   const nm=$(id);const set=v=>{v=Math.max(min,Math.min(max,Math.floor(v)||min));nm.value=v;onv(v);};
@@ -811,30 +860,32 @@ function wireStepper(root,id,min,max,onv){
   nm.oninput=()=>{const v=Math.floor(+nm.value);if(v>=min&&v<=max)onv(v);};nm.onchange=()=>set(+nm.value);return set;
 }
 const statusDots=list=>list.map(p=>`<span style="border-left:5px solid ${p.color}">${esc(p.name)} ${p.hasBid?'✅':(p.connected?'⏳':'📴')}</span>`).join('');
+const markDots=n=>'●'.repeat(n)+'○'.repeat(MARKS_FOR_DOUBLE-n);
 function renderAuction(){
-  const mp=S.players[me];
-  if(bidCardRound!==S.round){bidCardRound=S.round;bidCard=-1;bidDraft=1;}
-  const canBid=mp&&mp.alive&&!mp.hasBid&&bidSentRound!==S.round;
-  $('aucTitle').textContent=`🔨 Rodada ${S.round}`;
-  const key=S.round+'|'+S.offers.join(',')+'|'+canBid+'|'+bidCard+'|'+(mp&&mp.money)+'|'+(mp&&mp.alive);
+  const mp=S.players[me],A=S.auction,ak=aucKey();
+  if(bidCardKey!==ak){bidCardKey=ak;bidCard=-1;bidDraft=1;}
+  const canBid=mp&&!mp.hasBid&&bidSentKey!==ak;
+  $('aucTitle').textContent=A.stage===2?`🔁 Repescagem`:`🔨 Rodada ${S.round}`;
+  const key=ak+'|'+A.avail.join(',')+'|'+canBid+'|'+bidCard+'|'+(mp&&mp.money)+'|'+(mp&&mp.alive)+'|'+JSON.stringify(mp&&mp.marks);
   if(key!==aucRendered){aucRendered=key;
-    $('aucCards').innerHTML=S.offers.map((k,i)=>{const sh=SHOTS[k],t=TIERS[sh.tier];
-      return`<div class="card${canBid?' pick':''}${i===bidCard?' sel':''}" data-c="${i}" style="--t:${t.color}" title="${esc(sh.desc)}"><div class="ic">${sh.icon}</div><div class="nm2">${sh.name}</div><div class="st2">💥${sh.dmg}${sh.split?'×3':''}</div></div>`;}).join('');
+    $('aucCards').innerHTML=A.avail.map(i=>{const k=A.cards[i].shot,it=ITEMS[k],t=TIERS[it.tier];
+      const mk=!it.def&&mp?`<div class="mk" title="${MARKS_FOR_DOUBLE}× o mesmo item = ⭐ ataque duplo">${markDots(mp.marks[k]||0)}</div>`:'<div class="mk">🛡</div>';
+      return`<div class="card${canBid?' pick':''}${i===bidCard?' sel':''}" data-c="${i}" style="--t:${t.color}" title="${esc(it.desc)}"><div class="ic">${it.icon}</div><div class="nm2">${it.name}</div><div class="st2">${it.def?'defesa':'💥'+it.dmg+(it.split?'×3':'')}</div>${mk}</div>`;}).join('');
     if(canBid)$('aucCards').querySelectorAll('[data-c]').forEach(el=>el.onclick=()=>{bidCard=+el.dataset.c;renderAuction();});
     const ba=$('bidArea');
     if(!mp||!mp.alive)ba.innerHTML=`<div class="bidrow"><b>💀</b></div>`;
-    else if(!canBid)ba.innerHTML=`<div class="bidrow"><b>${mp.money<1&&bidSentRound!==S.round?'💸 $0 → ⚪ Pedrinha':'✅'}</b></div>`;
-    else if(bidCard<0)ba.innerHTML=`<div class="bidrow"><b>👆</b><b class="money">$${mp.money}</b><button class="small" id="passBtn">Passar</button></div>`;
+    else if(!canBid)ba.innerHTML=`<div class="bidrow"><b>${A.stage===2&&S.auction.cards.some(c=>c.winner===me)?'✅ você já levou um item':mp.money<1&&bidSentKey!==ak?'🪙0 → ⚪ Pedrinha':'✅'}</b></div>`;
+    else if(bidCard<0)ba.innerHTML=`<div class="bidrow"><b>👆</b><b class="money">🪙${mp.money}</b><button class="small" id="passBtn">Passar</button></div>`;
     else{
       bidDraft=Math.max(1,Math.min(bidDraft,mp.money));
-      ba.innerHTML=`<div class="bidrow">${stepperHTML('bidNum',1,mp.money,bidDraft)}<button class="small" id="bidAll">Tudo</button><button class="primary" id="bidBtn">Dar lance</button><button class="small" id="passBtn">Passar</button><b class="money">$${mp.money}</b></div>`;
+      ba.innerHTML=`<div class="bidrow">${stepperHTML('bidNum',1,mp.money,bidDraft)}<button class="small" id="bidAll">Tudo</button><button class="primary" id="bidBtn">Dar lance</button><button class="small" id="passBtn">Passar</button><b class="money">🪙${mp.money}</b></div>`;
       const set=wireStepper(ba,'bidNum',1,mp.money,v=>{bidDraft=v;});
       $('bidAll').onclick=()=>set(mp.money);
-      $('bidBtn').onclick=()=>{bidSentRound=S.round;act({t:'bid',card:bidCard,amount:bidDraft});sfx('coin');updateUI();};
+      $('bidBtn').onclick=()=>{bidSentKey=ak;act({t:'bid',card:bidCard,amount:bidDraft});sfx('coin');updateUI();};
     }
-    if($('passBtn'))$('passBtn').onclick=()=>{bidSentRound=S.round;act({t:'bid',card:-1,amount:0});updateUI();};
+    if($('passBtn'))$('passBtn').onclick=()=>{bidSentKey=ak;act({t:'bid',card:-1,amount:0});updateUI();};
   }
-  $('bidStatus').innerHTML=statusDots(S.players.filter(p=>p.alive));
+  $('bidStatus').innerHTML=statusDots(S.players.filter(p=>p.alive&&(A.stage===1||!A.cards.some(c=>c.winner===p.slot))));
 }
 let tieRendered='',tieDraft=0;
 function renderTie(){
@@ -842,11 +893,11 @@ function renderTie(){
   const canRaise=myTie&&mp&&!mp.hasBid&&tieSent!==S.tieKey;
   const key=S.tieKey+'|'+canRaise+'|'+(mp&&mp.money)+'|'+S.ties.length;
   if(key!==tieRendered){tieRendered=key;
-    let h=S.ties.map(t=>{const sh=SHOTS[S.auction.cards[t.card].shot];
-      return`<div class="tiebox"><b>${sh.icon} ${sh.name}</b> · ${t.players.map(i=>nameDot(i)).join(' × ')} · <b class="money">$${t.amount}</b> → mín <b class="money">$${t.min}</b></div>`;}).join('');
+    let h=S.ties.map(t=>{const it=ITEMS[S.auction.cards[t.card].shot];
+      return`<div class="tiebox"><b>${it.icon} ${it.name}</b> · ${t.players.map(i=>nameDot(i)).join(' × ')} · <b class="money">🪙${t.amount}</b> → mín <b class="money">🪙${t.min}</b></div>`;}).join('');
     if(myTie&&canRaise){
       if(mp.money<myTie.min)h+=`<div class="bidrow"><b>💸</b></div>`;
-      else{tieDraft=myTie.min;h+=`<div class="bidrow">${stepperHTML('tieNum',myTie.min,mp.money,myTie.min)}<button class="small" id="tieAll">Tudo</button><button class="primary" id="tieBtn">Subir</button><button class="small" id="tieGiveUp">Desistir</button><b class="money">$${mp.money}</b></div>`;}
+      else{tieDraft=myTie.min;h+=`<div class="bidrow">${stepperHTML('tieNum',myTie.min,mp.money,myTie.min)}<button class="small" id="tieAll">Tudo</button><button class="primary" id="tieBtn">Subir</button><button class="small" id="tieGiveUp">Desistir</button><b class="money">🪙${mp.money}</b></div>`;}
     }else h+=`<div class="bidrow"><b>${myTie?'✅':'🍿'}</b></div>`;
     $('tieArea').innerHTML=h;
     if($('tieBtn')){const set=wireStepper($('tieArea'),'tieNum',myTie.min,mp.money,v=>tieDraft=v);
@@ -858,32 +909,32 @@ function renderTie(){
 }
 function showTieFx(){
   const fx=$('tieFx');
-  fx.innerHTML=`<div class="swords">⚔️</div><div class="big">EMPATE!</div>`+S.ties.map(t=>{const sh=SHOTS[S.auction.cards[t.card].shot];return`<div class="who">${t.players.map(i=>esc(S.players[i].name)).join(' × ')} · $${t.amount} · ${sh.icon}</div>`;}).join('');
+  fx.innerHTML=`<div class="swords">⚔️</div><div class="big">EMPATE!</div>`+S.ties.map(t=>{const it=ITEMS[S.auction.cards[t.card].shot];return`<div class="who">${t.players.map(i=>esc(S.players[i].name)).join(' × ')} · 🪙${t.amount} · ${it.icon}</div>`;}).join('');
   fx.classList.remove('hidden');sfx('clash');setTimeout(()=>sfx('clash'),350);
   clearTimeout(showTieFx.t);showTieFx.t=setTimeout(()=>fx.classList.add('hidden'),TIE_ANIM_MS-200);
 }
 function renderResult(){
   const A=S.auction;if(!A||!A.cards||!A.res){$('resTable').innerHTML='';return;}
-  const rows=A.cards.map(c=>{const sh=SHOTS[c.shot];
-    return`<div><span>${sh.icon} ${sh.name}</span><span>${c.winner>=0?nameDot(c.winner)+` <span class="money">$${c.price}</span>${c.ties.length?' ⚔️':''}`:(c.burned?'💸':'—')}</span></div>`;});
-  const pd=A.res.filter(r=>!r.won);
-  if(pd.length)rows.push(`<div><span>⚪ Pedrinha</span><span>${pd.map(r=>esc(S.players[r.slot].name)).join(', ')}</span></div>`);
+  const rows=A.cards.map(c=>{const it=ITEMS[c.shot];
+    return`<div><span>${it.icon} ${it.name}</span><span>${c.winner>=0?nameDot(c.winner)+` <span class="money">🪙${c.price}</span>${c.ties.length?' ⚔️':''}`:(c.burned?'💸':'—')}</span></div>`;});
+  const pd=S.players.filter(p=>p.alive&&p.shot==='pedrinha');
+  if(pd.length)rows.push(`<div><span>⚪ Pedrinha</span><span>${pd.map(p=>esc(p.name)).join(', ')}</span></div>`);
   $('resTable').innerHTML=`<div class="tl">${rows.join('')}</div>`;
-  $('resOrder').innerHTML='🎯 '+A.res.map(r=>{const p=S.players[r.slot];return`${esc(p.name)}${p.hitsTaken?` 😤×${revengeShots(p.hitsTaken)}`:''}`;}).join(' → ');
+  $('resOrder').innerHTML='🎯 '+A.res.map(r=>{const p=S.players[r.slot];const n=turnShots(p.hitsTaken||0,p.double);return`${esc(p.name)}${n>1?` ${p.hitsTaken>1?'😤':''}${p.double?'⭐':''}×${n}`:''}`;}).join(' → ');
 }
 function renderGameOver(){
   const w=S.players[S.winner];
   $('goTitle').textContent=w?(S.winner===me?'🏆 Você venceu!':`🏆 ${w.name} venceu!`):'Empate!';
   const sorted=[...S.players].sort((a,b)=>(b.alive-a.alive)||(b.hp-a.hp)||(b.money-a.money));
-  $('goTable').innerHTML='<tr><th>Jogador</th><th>Vida</th><th>Dinheiro</th></tr>'+sorted.map(p=>`<tr><td><span class="dot" style="background:${p.color}"></span> ${esc(p.name)} ${p.alive?'🏰':'💀'}</td><td>${p.hp}</td><td class="money">$${p.money}</td></tr>`).join('');
+  $('goTable').innerHTML='<tr><th>Jogador</th><th>Vida</th><th>Gold</th></tr>'+sorted.map(p=>`<tr><td><span class="dot" style="background:${p.color}"></span> ${esc(p.name)} ${p.alive?'🏰':'💀'}</td><td>${p.hp}</td><td class="money">🪙${p.money}</td></tr>`).join('');
   $('goBtns').innerHTML=isHost?'<button class="primary" id="againBtn">Jogar de novo (mapa novo)</button>':'<p class="hint">Esperando o anfitrião começar outra partida...</p>';
   if(isHost)$('againBtn').onclick=()=>act({t:'restart'});
 }
 let tgtKey='';
 function renderTargets(){
-  const k=S.players.map(p=>p.alive?1:0).join('')+me+S.world.seed;if(k===tgtKey)return;tgtKey=k;
+  const k=S.players.map(p=>p.alive?(p.smoke?2:1):0).join('')+me+S.world.seed;if(k===tgtKey)return;tgtKey=k;
   const L=CP(me);
-  const list=S.players.filter(p=>p.alive&&p.slot!==me).map(p=>({p,d:Math.hypot(CP(p.slot)[0]-L[0],CP(p.slot)[1]-L[1])})).sort((a,b)=>a.d-b.d);
+  const list=S.players.filter(p=>p.alive&&p.slot!==me&&!p.smoke).map(p=>({p,d:Math.hypot(CP(p.slot)[0]-L[0],CP(p.slot)[1]-L[1])})).sort((a,b)=>a.d-b.d);
   $('tgtRow').innerHTML=list.map(({p})=>`<button class="small tgt" style="--c:${p.color}" data-t="${p.slot}">🎯 ${esc(p.name)}</button>`).join('');
   $('tgtRow').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{myAim.yaw=yawTo(me,+b.dataset.t);sendAim(true);});
 }
@@ -1193,12 +1244,21 @@ function buildCastle(i){
   const band=new THREE.Line(bandGeo,new THREE.LineBasicMaterial({color:0x3b1f0b}));sling.add(band);
   const ice=new THREE.Mesh(new THREE.BoxGeometry(206,190,206),new THREE.MeshStandardMaterial({color:0xbdf0ff,transparent:true,opacity:.38,roughness:.2,emissive:0x2a6f8a,emissiveIntensity:.3}));
   ice.position.y=95;ice.visible=false;g.add(ice);
+  const domeGeo=new THREE.SphereGeometry(165,28,14,0,Math.PI*2,0,Math.PI/2);
+  const shieldM=new THREE.Mesh(domeGeo,new THREE.MeshStandardMaterial({color:0x5ab0ff,transparent:true,opacity:.28,emissive:0x2a7de1,emissiveIntensity:.6,depthWrite:false,side:THREE.DoubleSide}));shieldM.visible=false;g.add(shieldM);
+  const mirrorM=new THREE.Mesh(new THREE.SphereGeometry(172,28,14,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xe8fbff,metalness:.3,roughness:.05,emissive:0xa8e6ff,emissiveIntensity:.55,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide,flatShading:true}));mirrorM.visible=false;g.add(mirrorM);
+  const smokeG=new THREE.Group();smokeG.visible=false;g.add(smokeG);
+  const smokeMat=new THREE.MeshStandardMaterial({color:0xb4b4b4,roughness:1,flatShading:true,transparent:true,opacity:.95});
+  for(let k=0;k<30;k++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(100,180),1),smokeMat);const a=k/30*Math.PI*2*3,rr=rnd(40,260);m.position.set(Math.cos(a)*rr,rnd(30,380),Math.sin(a)*rr);smokeG.add(m);}
+  const steel=new THREE.MeshStandardMaterial({color:0x8fa3b8,metalness:.8,roughness:.35,flatShading:true});
+  const armorM=new THREE.Group();armorM.visible=false;g.add(armorM);
+  for(const s2 of[-1,1]){const a1=new THREE.Mesh(new THREE.BoxGeometry(206,22,6),steel);a1.position.set(0,70,s2*104);armorM.add(a1);const a2=new THREE.Mesh(new THREE.BoxGeometry(6,22,206),steel);a2.position.set(s2*104,70,0);armorM.add(a2);}
   const rubble=new THREE.Group();rubble.position.set(cx,0,cz);rubble.visible=false;scene.add(rubble);
   for(let k=0;k<34;k++){const m=new THREE.Mesh(new THREE.BoxGeometry(rnd(14,34),rnd(10,22),rnd(14,30)),k%7===0?team:(k%2?stone:stone2));
     const r=rnd(0,95),a=rnd(0,7);m.position.set(Math.cos(a)*r,rnd(4,30)*(1-r/120),Math.sin(a)*r);m.rotation.set(rnd(0,1),rnd(0,3),rnd(0,1));m.castShadow=m.receiveShadow=true;rubble.add(m);}
   const pole=add(new THREE.CylinderGeometry(2.5,2.5,60,6),wood,10,26,0,rubble);pole.rotation.z=0.9;
   const order=crens.map((_,k)=>k).sort(()=>Math.random()-.5);
-  return{g,stone,stone2,crens,order,removed:0,ice,rubble,flagPivot,flag,flagBase,sling,band,color};
+  return{g,stone,stone2,crens,order,removed:0,ice,rubble,flagPivot,flag,flagBase,sling,band,color,shieldM,mirrorM,smokeG,smokeMat,armorM};
 }
 const TINT_A=new THREE.Color(0xc4bcad),TINT_A2=new THREE.Color(0xb9b09f),TINT_D=new THREE.Color(0x5e564c);
 function syncCastles(){
@@ -1213,6 +1273,8 @@ function syncCastles(){
     if(want<c.removed){c.crens.forEach(m=>m.visible=true);c.removed=0;}
     while(c.removed<want){const m=c.crens[c.order[c.removed++]];if(m.visible&&alive){const wp=m.getWorldPosition(new V3());spawnDebris(wp.x,wp.y,wp.z,0xb9b09f,2,260,11);}m.visible=false;}
     c.ice.visible=!!(p&&p.frozen&&alive);
+    c.shieldM.visible=!!(p&&p.shield&&alive);c.mirrorM.visible=!!(p&&p.mirror&&alive);c.armorM.visible=!!(p&&p.armor&&alive);
+    c.smokeG.visible=!!(p&&p.smoke&&alive);c.smokeMat.opacity=i===me?.4:.96;
   });
 }
 
@@ -1304,7 +1366,7 @@ const myAim={yaw:null,pitch:45*Math.PI/180,forRound:null};
 let aiming=null,lastAimSend=0,holdRot=0;
 function defaultYaw(i){
   if(!S)return 0;const L=CP(i);let best=null,bd=1e9;
-  S.players.forEach(p=>{if(p.slot===i||!p.alive)return;const c=CP(p.slot),d=Math.hypot(c[0]-L[0],c[1]-L[1]);if(d<bd){bd=d;best=p.slot;}});
+  S.players.forEach(p=>{if(p.slot===i||!p.alive||(p.smoke&&i===me))return;const c=CP(p.slot),d=Math.hypot(c[0]-L[0],c[1]-L[1]);if(d<bd){bd=d;best=p.slot;}});
   return best===null?Math.atan2(-L[0],-L[1]):yawTo(i,best);
 }
 function canAim(){return !!(S&&S.phase==='shooting'&&S.current===me&&!anim&&!S.animating&&!fired&&S.players[me]&&S.players[me].shot);}
@@ -1346,7 +1408,7 @@ function drawMini(camYaw){
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,W,W);
   const gr=c.createRadialGradient(W/2,W/2,10,W/2,W/2,W*0.72);gr.addColorStop(0,'#4f9a3a');gr.addColorStop(.7,'#6dbb4c');gr.addColorStop(1,'#8d8f86');c.fillStyle=gr;c.fillRect(0,0,W,W);
   for(const[hx,hz,hh,hw]of WORLD.hills){const[x,y]=P(hx,hz);c.fillStyle=`rgba(40,80,30,${Math.min(.6,hh/350)})`;c.beginPath();c.arc(x,y,hw*sc*1.1,0,7);c.fill();}
-  S.players.forEach((p,i)=>{if(!WORLD.castles[i])return;const[x,y]=P(...CP(i));const s=Math.max(8,HALF*sc*1.6);
+  S.players.forEach((p,i)=>{if(!WORLD.castles[i]||(p.smoke&&p.alive&&i!==me))return;const[x,y]=P(...CP(i));const s=Math.max(8,HALF*sc*1.6);
     c.fillStyle=p.alive?p.color:'#555';c.strokeStyle='#fff';c.lineWidth=i===me?5:2;c.fillRect(x-s,y-s,2*s,2*s);c.strokeRect(x-s,y-s,2*s,2*s);
     if(!p.alive){c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(x-s*.7,y-s*.7);c.lineTo(x+s*.7,y+s*.7);c.moveTo(x+s*.7,y-s*.7);c.lineTo(x-s*.7,y+s*.7);c.stroke();}});
   const a=currentAim();
@@ -1408,6 +1470,8 @@ function loop(now){
     const pouch=new V3(0,36-Math.sin(pi)*pw*40,-Math.cos(pi)*pw*48);
     const bp=c.band.geometry.attributes.position;bp.setXYZ(1,pouch.x,pouch.y,pouch.z);bp.needsUpdate=true;
     if(aim&&aim.slot===i&&p&&p.shot){setAimProj(p.shot);aimProj.m.visible=true;aimProj.m.position.copy(c.sling.localToWorld(pouch.clone()));}
+    if(c.smokeG.visible){c.smokeG.rotation.y+=dt*0.08;if(Math.random()<0.5)part(SMOKE,cx+rnd(-220,220),rnd(40,320),cz+rnd(-220,220),{vy:rnd(8,25),life:rnd(3,5),c:0x8a8a8a,s:rnd(120,200),grow:20,a:.5});}
+    if(c.shieldM.visible)c.shieldM.material.opacity=.22+Math.sin(t*3)*.06;
     if(p&&p.alive){const dmg=1-p.hp/MAX_HP;
       if(Math.random()<dmg*0.35)part(SMOKE,cx+rnd(-70,70),rnd(110,170),cz+rnd(-70,70),{vx:Math.sin(wind.a)*wind.f*4,vy:rnd(25,50),vz:Math.cos(wind.a)*wind.f*4,life:rnd(2,3),c:0x5a5550,s:rnd(30,55),grow:25,a:.5});
       if(p.burn)for(let k=0;k<2;k++)part(FX,cx+rnd(-75,75),rnd(100,165),cz+rnd(-75,75),{vy:rnd(40,90),g:-20,life:rnd(.3,.7),c:Math.random()<.5?0xff5400:0xffb703,s:rnd(18,34)});}
@@ -1446,7 +1510,7 @@ function loop(now){
   if(S&&S.phase==='shooting'&&S.wind.f>0){$('windArrow').style.transform=`rotate(${-(S.wind.a-camYaw)*180/Math.PI}deg)`;$('windArrow').style.visibility='visible';}else $('windArrow').style.visibility='hidden';
   renderer.render(scene,camera);
   castles.forEach((c,i)=>{const el=labelEls[i];if(!el||!WORLD.castles[i])return;const p=S&&S.phase!=='lobby'&&me>=0?S.players[i]:null;const[cx,cz]=CP(i);
-    if(!p||Math.hypot(camPos.x-cx,camPos.z-cz)<650){el.style.display='none';return;}const s=toScreen(tmp.set(cx,p.alive?255:90,cz));
+    if(!p||(p.smoke&&p.alive&&i!==me)||Math.hypot(camPos.x-cx,camPos.z-cz)<650){el.style.display='none';return;}const s=toScreen(tmp.set(cx,p.alive?255:90,cz));
     if(!s){el.style.display='none';return;}el.style.display='block';el.style.left=s[0]+'px';el.style.top=s[1]+'px';
     const html=`${esc(p.name)}${i===me?' ★':''}${p.alive&&p.hitsTaken?` 😤${p.hitsTaken}`:''}${p.connected?'':' 📴'}${p.alive?`<div class="bar"><i style="width:${p.hp/MAX_HP*100}%;background:${p.hp<70?'#e63946':'#52c76b'}"></i></div>`:' 💀'}`;
     if(el._h!==html){el._h=html;el.innerHTML=html;}});
