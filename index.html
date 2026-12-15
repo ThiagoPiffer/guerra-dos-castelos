@@ -81,11 +81,15 @@ details ul{padding-left:18px;margin:6px 0}
 #voiceBox button{font-size:14px;padding:7px 12px}
 #voiceBox .on{background:#06d6a0}
 #voiceBox .mut{background:#adb5bd}
-#aimCtl{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:12;background:rgba(255,250,240,.9);border:3px solid #3b2a1a;border-radius:14px;padding:5px 8px;display:flex;flex-direction:column;gap:4px;align-items:center;width:min(540px,64vw)}
+#aimCtl{position:fixed;left:calc(50% + 90px);bottom:8px;transform:translateX(-50%);max-width:calc(100vw - 200px);z-index:12;background:rgba(255,250,240,.9);border:3px solid #3b2a1a;border-radius:14px;padding:5px 8px;display:flex;flex-direction:column;gap:4px;align-items:center;width:min(540px,64vw)}
 #tgtRow{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding-bottom:4px;flex-wrap:nowrap}
 #tgtRow button{flex:none}
 #aimCtl .hint2{font-size:12px;font-weight:bold;color:#7a5c3e;text-align:center}
-#pitch{flex:1;min-width:120px;padding:0;border:none;accent-color:#ef476f;height:28px}
+#dial{position:fixed;left:8px;bottom:8px;z-index:13;width:170px;height:170px;touch-action:none}
+#dial svg{width:100%;height:100%;cursor:pointer;filter:drop-shadow(0 4px 0 #3b2a1a)}
+#dialVal{position:absolute;left:34px;bottom:30px;font-weight:900;font-size:24px;color:#3b2a1a;pointer-events:none;text-shadow:0 0 6px #fffaf0}
+#dTicks text{font:bold 10px 'Trebuchet MS',sans-serif;fill:#3b2a1a}
+@media (max-height:520px){#dial{width:130px;height:130px}#dialVal{font-size:19px;left:26px;bottom:22px}}
 .tgt{border-left:7px solid var(--c)}
 #flash{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:25;font-size:clamp(28px,7vw,64px);font-weight:900;color:#fff;text-shadow:0 4px 0 #3b2a1a,0 0 20px rgba(0,0,0,.5);pointer-events:none;opacity:0;white-space:nowrap}
 #flash.show{animation:flashA 1.8s ease-out}
@@ -159,9 +163,20 @@ th{font-size:12px;color:#7a5c3e}
 <div id="tieFx" class="hidden"></div>
 
 <div id="aimCtl" class="hidden">
-  <div id="tgtRow"></div>
-  <div class="row" style="width:100%"><button class="small" id="rotL">⟲</button><span style="font-weight:bold;font-size:13px">Ângulo</span><input type="range" id="pitch" min="10" max="80" value="45"><b id="pitchTxt" style="width:46px">45°</b><button class="small" id="rotR">⟳</button></div>
-  <div class="hint2">Arraste para trás na tela e solte para atirar · 🔍 pinça ou rodinha do mouse para afastar</div>
+  <div class="row" style="width:100%;flex-wrap:nowrap"><button class="small" id="rotL">⟲</button><div id="tgtRow" style="flex:1"></div><button class="small" id="rotR">⟳</button></div>
+  <div class="hint2">Escolha o ângulo no transferidor · arraste para trás na tela para dar força · 🔍 pinça/rodinha afasta</div>
+</div>
+<div id="dial" class="hidden">
+  <svg id="dialSvg" viewBox="0 0 150 150">
+    <path d="M14 136 L136 136 A122 122 0 0 0 14 14 Z" fill="rgba(255,250,240,.93)" stroke="#3b2a1a" stroke-width="4"/>
+    <path id="dzHigh" fill="rgba(255,209,102,.75)"/>
+    <path id="dzLow" fill="rgba(160,160,160,.45)"/>
+    <g id="dTicks"></g>
+    <line id="dNeedle" x1="14" y1="136" x2="120" y2="70" stroke="#ef476f" stroke-width="6" stroke-linecap="round"/>
+    <circle id="dKnob" cx="120" cy="70" r="10" fill="#ef476f" stroke="#3b2a1a" stroke-width="3"/>
+    <circle cx="14" cy="136" r="8" fill="#3b2a1a"/>
+  </svg>
+  <div id="dialVal">45°</div>
 </div>
 
 <!-- LOBBY -->
@@ -191,7 +206,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b>, explosão maior e <b>+1 gold</b>. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −30%.</li>
         <li>🕳️ <b>Crateras:</b> cada explosão afunda o chão. Os morros vão sumindo até virar chão reto.</li>
         <li>🔍 <b>Zoom:</b> pinça no celular ou rodinha do mouse no PC para aproximar e afastar a câmera.</li>
-        <li><b>Mira:</b> gire para o castelo que quer acertar, escolha o ângulo e <b>arraste para trás</b> como um estilingue. Arrastar para o lado ajusta a direção. O <b>vento</b> muda a cada tiro!</li>
+        <li><b>Mira:</b> gire para o castelo que quer acertar, escolha o ângulo no <b>transferidor</b> e <b>arraste para trás</b> como um estilingue. A linha pontilhada mostra onde o tiro cai <b>sem vento</b>: só falta compensar o vento! Arrastar para o lado ajusta a direção. O <b>vento</b> muda a cada tiro!</li>
         <li>🎤 <b>Voz:</b> clique em <b>Ligar microfone</b> para conversar. Use fone de ouvido para não dar eco.</li>
         <li>🏰 <b>Salas abertas:</b> as salas aparecem na lista da tela inicial; é só clicar em Entrar. Quando o anfitrião sai, a sala some.</li>
         <li>Caiu a conexão? O jogo tenta reconectar sozinho. Recarregou a página? Use o botão <b>Voltar para a sala</b>. <b>Quem cria a sala</b>: deixe a aba aberta e na frente.</li>
@@ -857,12 +872,12 @@ function updateUI(){
   show('tiePanel',ph==='tiebreak');if(ph==='tiebreak')renderTie();
   show('result',ph==='auctionResult');if(ph==='auctionResult')renderResult();
   show('gameover',ph==='gameover');if(ph==='gameover')renderGameOver();
-  const ca=canAim();show('aimCtl',ca);if(ca)renderTargets();
+  const ca=canAim();show('aimCtl',ca);show('dial',ca);if(ca){renderTargets();updateDial();}
   const mp=S.players[me];
   if(mp&&mp.shot&&ph==='shooting'&&(!ca||wide)){const sh=SHOTS[mp.shot];
     $('myShot').innerHTML=`Seu tiro:<br><b>${sh.icon} ${sh.name}</b> <span style="color:${TIERS[sh.tier].color};font-weight:bold">${TIERS[sh.tier].name}</span><div class="d">💥${sh.dmg}${sh.split?'×3':''}${sh.tier>0?' · '+markDots(mp.marks[mp.shot]||0):''}</div>${[mp.shield&&'🛡️ escudo',mp.mirror&&'🪞 espelho',mp.smoke&&'🌫️ fumaça '+mp.smoke,mp.armor&&'🦾 armadura '+mp.armor].filter(Boolean).map(x=>`<div class="d">${x}</div>`).join('')}`;show('myShot',true);}
   else show('myShot',false);
-  $('feed').innerHTML=(ca&&!wide)||ph==='auction'||ph==='tiebreak'||ph==='auctionResult'?'':(S.log||[]).slice(-3).map(l=>`<div>${esc(l)}</div>`).join('');
+  $('feed').innerHTML=ca||ph==='auction'||ph==='tiebreak'||ph==='auctionResult'?'':(S.log||[]).slice(-3).map(l=>`<div>${esc(l)}</div>`).join('');
   updateNetBanner();
 }
 function renderWaiting(){
@@ -1448,8 +1463,36 @@ function makeProj(key){
 }
 const aimProj={key:null,m:null};
 function setAimProj(key){if(aimProj.key===key)return;if(aimProj.m)scene.remove(aimProj.m);aimProj.key=key;aimProj.m=key?makeProj(key):null;if(aimProj.m)scene.add(aimProj.m);}
-const prevGeo=new THREE.BufferGeometry();prevGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(16*3),3));
-const prevPts=new THREE.Points(prevGeo,new THREE.PointsMaterial({color:0xffffff,size:10,transparent:true,opacity:.9,depthWrite:false}));prevPts.frustumCulled=false;scene.add(prevPts);
+const PREV_MAX=1200;const prevGeo=new THREE.BufferGeometry();prevGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(PREV_MAX*3),3));
+const prevPts=new THREE.Points(prevGeo,new THREE.PointsMaterial({color:0xffffff,size:9,transparent:true,opacity:.95,depthWrite:false}));prevPts.frustumCulled=false;scene.add(prevPts);
+const landRings=[0,1,2].map(()=>{const mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,depthTest:false});
+  const m=new THREE.Group();m.visible=false;scene.add(m);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(0.78,1,48),mat);ring.rotation.x=-Math.PI/2;ring.renderOrder=5;m.add(ring);
+  const dot=new THREE.Mesh(new THREE.CircleGeometry(0.14,20),mat);dot.rotation.x=-Math.PI/2;dot.renderOrder=5;m.add(dot);
+  const pin=new THREE.Mesh(new THREE.CylinderGeometry(4,4,1,8),mat);pin.renderOrder=5;m.add(pin);
+  const head=new THREE.Mesh(new THREE.ConeGeometry(16,34,10),mat);head.rotation.x=Math.PI;head.renderOrder=5;m.add(head);
+  m.userData={ring,dot,pin,head,mat};return m;});
+let prevKey='',prevHit=null;
+function updatePreview(aim){
+  if(!(aim&&aim.slot===me&&aim.power>=0.08&&S.players[me]&&S.players[me].shot)){prevPts.visible=false;landRings.forEach(r=>r.visible=false);prevKey='';prevHit=null;return;}
+  const key=[aim.yaw.toFixed(4),aim.pitch.toFixed(4),aim.power.toFixed(4),(WORLD.craters||[]).length].join('|');
+  if(key!==prevKey){prevKey=key;
+    const alive=S.players.filter(p=>p.alive).map(p=>p.slot);
+    const r=simulate(me,aim.yaw,aim.pitch,Math.max(0.05,aim.power),{a:0,f:0},S.players[me].shot,alive);
+    const arr=prevGeo.attributes.position;let n=0;
+    for(const pth of r.paths)for(let i=2;i<pth.pts.length&&n<PREV_MAX;i+=2){const q=pth.pts[i];arr.setXYZ(n++,q[0],q[1],q[2]);}
+    prevGeo.setDrawRange(0,n);arr.needsUpdate=true;
+    prevHit=null;
+    landRings.forEach((rg,i)=>{const e=r.explosions[i];if(!e){rg.visible=false;return;}
+      rg.visible=true;rg.position.set(e.x,terrainH(e.x,e.z)+4,e.z);if(e.direct>=0)rg.position.y=Math.max(rg.position.y,e.y+4);
+      const u=rg.userData;u.ring.scale.setScalar(e.rad);u.dot.scale.setScalar(e.rad);u.pin.scale.set(1,160,1);u.pin.position.y=80;u.head.position.y=175;
+      const tgt=e.direct>=0&&e.direct!==me?e.direct:r.hits.find(h=>h.slot!==me)?.slot;
+      if(tgt!==undefined&&tgt>=0&&prevHit===null)prevHit=tgt;
+      rg.userData.mat.color.set(e.direct>=0&&e.direct!==me?0xff3355:tgt!==undefined?0xffb020:0xffffff);});
+  }
+  prevPts.visible=true;prevPts.material.size=9*Math.max(1,ZOOM*0.9);
+  const pulse=1+Math.sin(performance.now()/160)*0.12,zs=Math.max(1,ZOOM*0.8);landRings.forEach(rg=>{if(rg.visible){rg.userData.head.scale.setScalar(pulse*zs);rg.userData.pin.scale.x=rg.userData.pin.scale.z=zs;rg.userData.head.position.y=175*zs;rg.userData.pin.scale.y=160*zs;rg.userData.pin.position.y=80*zs;}});
+}
 const lastLine=new THREE.Line(new THREE.BufferGeometry(),new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:.45}));lastLine.frustumCulled=false;scene.add(lastLine);
 let lastLineFor=null;
 
@@ -1479,7 +1522,7 @@ function updAim(x,y){
   const dx=x-aiming.sx,dy=y-aiming.sy,d=Math.hypot(dx,dy);
   aiming.power=Math.min(d/maxDrag(),1);
   aiming.off=d<8?0:Math.max(-0.55,Math.min(0.55,Math.atan2(dx,Math.max(dy,25))*0.7));
-  $('aimInfo').textContent=aiming.power<0.08?'Puxe mais para atirar (ou solte para cancelar)':`Força ${Math.round(aiming.power*100)}% · Ângulo ${Math.round(myAim.pitch*180/Math.PI)}°${myAim.pitch*180/Math.PI>=58?' ☄️ de cima':myAim.pitch*180/Math.PI<25?' · rasteiro':''}`;
+  updatePreview(currentAim());$('aimInfo').textContent=aiming.power<0.08?'Puxe mais para atirar (ou solte para cancelar)':`Força ${Math.round(aiming.power*100)}% · ${Math.round(myAim.pitch*180/Math.PI)}°${myAim.pitch*180/Math.PI>=HIGH_DESC?' ☄️':''}${prevHit!==null&&S.players[prevHit]?' · 🎯 acerta '+S.players[prevHit].name:' · sem vento'}`;
   show('aimInfo',true);sendAim();
 }
 // ---- zoom: pinça (celular) e roda do mouse (PC) ----
@@ -1501,13 +1544,31 @@ function release(e){if(e)endPtr(e);if(hadPinch){if(ptrs.size===0)hadPinch=false;
   if(a.power>=0.08&&canAim()){fired=true;act({t:'fire',yaw:myAim.yaw+a.off,pitch:myAim.pitch,power:a.power});updateUI();}
   else sendAim(true);}
 cv.addEventListener('pointerup',release);cv.addEventListener('pointercancel',e=>{endPtr(e);aiming=null;show('aimInfo',false);});
-$('pitch').oninput=()=>{myAim.pitch=+$('pitch').value*Math.PI/180;const v=+$('pitch').value;$('pitchTxt').textContent=v+'°'+(v>=58?'☄️':'');sendAim();};
+const DC={x:14,y:136,r:122};
+function dPt(deg,r){const a=deg*Math.PI/180;return[DC.x+Math.cos(a)*r,DC.y-Math.sin(a)*r];}
+function dWedge(a0,a1){const[x0,y0]=dPt(a0,DC.r-4),[x1,y1]=dPt(a1,DC.r-4);return`M${DC.x} ${DC.y} L${x0} ${y0} A${DC.r-4} ${DC.r-4} 0 0 0 ${x1} ${y1} Z`;}
+(function buildDial(){
+  $('dzHigh').setAttribute('d',dWedge(HIGH_DESC,90));$('dzLow').setAttribute('d',dWedge(0,LOW_DESC));
+  let h='';for(let a=0;a<=90;a+=5){const big=a%10===0,[x0,y0]=dPt(a,DC.r-4),[x1,y1]=dPt(a,DC.r-(big?18:11));h+=`<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="#3b2a1a" stroke-width="${big?2.5:1.5}"/>`;
+    if(big&&a>0&&a<90){const[tx,ty]=dPt(a,DC.r-30);h+=`<text x="${tx}" y="${ty+3.5}" text-anchor="middle">${a}</text>`;}}
+  $('dTicks').innerHTML=h;
+})();
+function updateDial(){const deg=Math.round(myAim.pitch*180/Math.PI),[x,y]=dPt(deg,DC.r-22);
+  $('dNeedle').setAttribute('x2',x);$('dNeedle').setAttribute('y2',y);$('dKnob').setAttribute('cx',x);$('dKnob').setAttribute('cy',y);
+  $('dialVal').textContent=deg+'°'+(deg>=HIGH_DESC?' ☄️':deg<LOW_DESC?' ▭':'');}
+function setPitchDeg(d){d=Math.max(10,Math.min(80,Math.round(d)));myAim.pitch=d*Math.PI/180;updateDial();sendAim();}
+let dialDrag=false;
+function dialFromEvent(e){const r=$('dialSvg').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*150,y=(e.clientY-r.top)/r.height*150;setPitchDeg(Math.atan2(DC.y-y,x-DC.x)*180/Math.PI);}
+$('dialSvg').addEventListener('pointerdown',e=>{if(!canAim())return;e.preventDefault();e.stopPropagation();dialDrag=true;try{$('dialSvg').setPointerCapture(e.pointerId);}catch(x){}dialFromEvent(e);});
+$('dialSvg').addEventListener('pointermove',e=>{if(dialDrag)dialFromEvent(e);});
+for(const ev of['pointerup','pointercancel'])$('dialSvg').addEventListener(ev,()=>{dialDrag=false;});
+updateDial();
 for(const[id,dir]of[['rotL',1],['rotR',-1]]){const b=$(id);
   b.addEventListener('pointerdown',e=>{e.preventDefault();holdRot=dir;});
   for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{holdRot=0;sendAim(true);});}
 addEventListener('keydown',e=>{if(!canAim()||e.target.tagName==='INPUT'&&e.target.type!=='range')return;
   if(e.key==='ArrowLeft'){myAim.yaw+=0.03;sendAim();}else if(e.key==='ArrowRight'){myAim.yaw-=0.03;sendAim();}
-  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){const v=Math.max(10,Math.min(80,+$('pitch').value+(e.key==='ArrowUp'?1:-1)));$('pitch').value=v;$('pitch').oninput();}
+  else if(e.key==='ArrowUp'||e.key==='ArrowDown'){setPitchDeg(myAim.pitch*180/Math.PI+(e.key==='ArrowUp'?1:-1));}
   else return;e.preventDefault();});
 
 // ================= MINIMAPA =================
@@ -1595,9 +1656,7 @@ function loop(now){
       if(p.burn)for(let k=0;k<2;k++)part(FX,cx+rnd(-75,75),rnd(100,165),cz+rnd(-75,75),{vy:rnd(40,90),g:-20,life:rnd(.3,.7),c:Math.random()<.5?0xff5400:0xffb703,s:rnd(18,34)});}
   });
   if(!aim&&aimProj.m)aimProj.m.visible=false;
-  if(aim&&aim.slot===me&&aim.power>0.02){const L=launchPoint(me),key=S.players[me].shot,v=aim.power*VMAX*(SHOTS[key]?.speed||1),vh=v*Math.cos(aim.pitch),arr=prevGeo.attributes.position;
-    for(let k=0;k<16;k++){const tt=(k+1)*0.045;arr.setXYZ(k,L.x+Math.sin(aim.yaw)*vh*tt,L.y+v*Math.sin(aim.pitch)*tt-0.5*G*tt*tt,L.z+Math.cos(aim.yaw)*vh*tt);}
-    arr.needsUpdate=true;prevPts.visible=true;prevPts.material.size=10*Math.max(1,ZOOM*0.9);}else prevPts.visible=false;
+  updatePreview(aim);
   const showLast=aim&&aim.slot===me&&lastPaths[me];
   if(showLast&&lastLineFor!==lastPaths[me]){lastLineFor=lastPaths[me];lastLine.geometry.setFromPoints(lastPaths[me].map(q=>new V3(q[0],q[1],q[2])));}
   lastLine.visible=!!showLast;
