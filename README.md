@@ -12,3 +12,7 @@ Jogo multiplayer no navegador (2 a 10 jogadores), no estilo Angry Birds: castelo
 - Voz: botão "Ligar microfone".
 - Conexão direta entre os jogadores (WebRTC via PeerJS), sem servidor nem banco de dados.
 - Teste local sem internet: `index.html?local` em várias abas do mesmo navegador.
+
+---
+
+**Também aqui:** 💣🍱 [Bomba na Marmita](https://thiagopiffer.github.io/guerra-dos-castelos/bomba-na-marmita/), um esconde-esconde explosivo estilo Bomberman com personagens de comida.

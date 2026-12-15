@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#ff8a3d">
+<title>Bomba na Marmita 💣🍱</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💣</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<style>
+:root{--ink:#3a2418;--cream:#fff6e6;--orange:#ff8a3d;--red:#ff4d4d;--green:#22c55e;--blue:#2f80ed;--panel:rgba(255,248,236,.94)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#ffe1b0;color:var(--ink);font-family:Fredoka,system-ui,-apple-system,"Segoe UI",sans-serif;touch-action:manipulation}
+button{font-family:inherit;font-weight:700;font-size:15px;border:0;border-radius:14px;padding:10px 16px;background:#fff;color:var(--ink);box-shadow:0 3px 0 rgba(58,36,24,.25);cursor:pointer;transition:transform .08s}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(58,36,24,.25)}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:var(--orange);color:#fff}
+button.green{background:var(--green);color:#fff}
+button.blue{background:var(--blue);color:#fff}
+button.small{padding:6px 10px;font-size:13px;border-radius:10px}
+input{font-family:inherit;font-size:17px;font-weight:600;padding:11px 14px;border-radius:14px;border:3px solid #f2c79a;background:#fff;color:var(--ink);outline:none;width:100%}
+input:focus{border-color:var(--orange)}
+.hidden{display:none!important}
+.screen{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:max(16px,env(safe-area-inset-top)) 12px 24px;
+  background:radial-gradient(circle at 20% 10%,#ffd59a 0,transparent 40%),radial-gradient(circle at 85% 85%,#ffb38a 0,transparent 45%),repeating-conic-gradient(#fff4dd 0 25%,#ffe9c4 0 50%) 0 0/56px 56px}
+.card{background:var(--panel);border-radius:26px;padding:20px;width:min(560px,100%);box-shadow:0 10px 0 rgba(58,36,24,.12),0 20px 40px rgba(120,60,20,.2);margin:auto 0}
+h1{margin:0 0 4px;font-size:clamp(30px,8vw,44px);line-height:1;text-align:center;color:#ff6b1a;text-shadow:0 3px 0 #7a3410,0 6px 0 rgba(0,0,0,.12)}
+.sub{text-align:center;margin:0 0 14px;font-weight:600;opacity:.8}
+.mascots{text-align:center;font-size:30px;letter-spacing:2px;margin:6px 0 12px;animation:bob 2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.row{display:flex;gap:8px;align-items:center}
+.col{display:flex;flex-direction:column;gap:10px}
+.msg{min-height:20px;text-align:center;font-weight:700;color:#c0392b}
+h3{margin:14px 0 8px;font-size:18px}
+.rooms{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow:auto}
+.room{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 10px;border:3px solid #ffe0bd}
+.room .em{font-size:28px}
+.room .info{flex:1;min-width:0}
+.room .info b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.room .info span{font-size:13px;opacity:.75}
+.empty{text-align:center;opacity:.7;font-weight:600;padding:12px;border:3px dashed #f2c79a;border-radius:16px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#bbb;margin-right:6px;vertical-align:middle}.dot.live{background:var(--green);box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+details summary{cursor:pointer;font-weight:700;margin-top:12px}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.chars button{display:flex;flex-direction:column;align-items:center;padding:8px 4px;gap:2px;font-size:12px;border:3px solid transparent}
+.chars button .e{font-size:34px;line-height:1.1}
+.chars button.mine{border-color:var(--green);background:#eafff0}
+.chars button.taken{opacity:.5}
+.plist{display:flex;flex-direction:column;gap:6px}
+.pl{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:6px 8px;border:3px solid transparent;transition:border-color .1s}
+.pl.me{border-color:#b7f0c8}
+.pl.talk{border-color:var(--green)!important;box-shadow:0 0 0 3px rgba(34,197,94,.25)}
+.pl.dead{opacity:.55;filter:grayscale(.7)}
+.pl .em{font-size:28px;line-height:1}
+.pl .nm{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl .nm small{font-weight:600;opacity:.7}
+.hp{font-size:11px;letter-spacing:-1px;white-space:nowrap}
+.hp i{font-style:normal;opacity:.22}
+.hpn{display:none}
+.st{font-size:16px;min-width:22px;text-align:right;white-space:nowrap}
+.code{font-size:30px;letter-spacing:4px;color:#ff6b1a}
+/* ---- jogo ---- */
+#game{position:fixed;inset:0;display:grid;grid-template-columns:1fr 280px;grid-template-rows:auto 1fr auto}
+#top{grid-column:1/3;display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:max(8px,env(safe-area-inset-top)) 10px 8px;background:linear-gradient(#ff9a4d,#ff7a2e);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.12);z-index:5}
+#top .rd{font-size:20px;font-weight:700;text-shadow:0 2px 0 rgba(0,0,0,.2)}
+#top .ph{background:rgba(255,255,255,.22);border-radius:12px;padding:4px 10px;font-weight:700}
+#top .tm{font-size:20px;font-weight:700;min-width:62px;text-align:center;background:#fff;color:var(--ink);border-radius:12px;padding:2px 8px}
+#top .tm.low{background:#ffdddd;color:#c0392b;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.08)}}
+#top .info{font-size:13px;font-weight:600;opacity:.95}
+#top .spacer{flex:1}
+#voiceBox{display:flex;gap:6px;flex-wrap:wrap}
+.vb{padding:6px 10px;font-size:13px;border-radius:10px}
+.vb.on{background:var(--green);color:#fff}.vb.mut{background:#ffe1e1;color:#b0392b}
+#stage{grid-column:1;grid-row:2;position:relative;min-height:0;min-width:0;overflow:hidden}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#side{grid-column:2;grid-row:2/4;background:var(--panel);overflow:auto;padding:10px;display:flex;flex-direction:column;gap:10px;border-left:3px solid #ffd2a8}
+#log{font-size:13px;font-weight:600;display:flex;flex-direction:column;gap:3px;opacity:.9}
+#log div{background:rgba(255,255,255,.7);border-radius:8px;padding:3px 7px}
+#bar{grid-column:1;grid-row:3;background:var(--panel);padding:10px max(10px,env(safe-area-inset-left)) max(10px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;border-top:3px solid #ffd2a8;min-height:64px}
+#bar .txt{font-weight:700;text-align:center;flex-basis:100%}
+.bombBtn{display:flex;align-items:center;gap:6px;border:3px solid transparent}
+.bombBtn.sel{border-color:var(--orange);background:#fff1e3}
+.mini{display:inline-grid;gap:1px}
+.mini i{display:block;width:7px;height:7px;background:#ff7a00;border-radius:1px}
+.pips{font-size:16px;letter-spacing:1px}
+#zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:3}
+#zoom button{width:40px;height:40px;padding:0;font-size:20px;border-radius:12px;background:rgba(255,255,255,.9)}
+#legend{position:absolute;left:8px;bottom:8px;font-size:12px;font-weight:600;background:rgba(255,248,236,.85);border-radius:10px;padding:5px 8px;z-index:3;max-width:60%}
+#flash{position:absolute;left:50%;top:18%;transform:translateX(-50%);z-index:6;pointer-events:none;font-size:clamp(20px,4.5vw,32px);font-weight:700;color:#fff;text-align:center;
+  text-shadow:0 3px 0 #7a3410,0 0 14px rgba(0,0,0,.35);opacity:0;white-space:normal;width:92%}
+#flash.go{animation:fl 2.4s ease forwards}
+@keyframes fl{0%{opacity:0;transform:translate(-50%,10px) scale(.8)}10%{opacity:1;transform:translate(-50%,0) scale(1.05)}80%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-10px)}}
+#dice{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:7;background:var(--panel);border-radius:22px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:8px;max-height:80%;overflow:auto;min-width:240px}
+#dice h4{margin:0;text-align:center;font-size:20px}
+.drow{display:flex;align-items:center;gap:8px;font-weight:700}
+.drow.mine{background:#eafff0;border-radius:12px;padding:2px 6px}
+.die{width:34px;height:34px;border-radius:9px;background:#fff;border:3px solid var(--ink);display:inline-flex;align-items:center;justify-content:center;font-size:20px;font-weight:700}
+.die.roll{animation:shk .12s infinite}
+@keyframes shk{50%{transform:rotate(14deg) scale(1.06)}}
+#netBanner{position:fixed;left:50%;top:60px;transform:translateX(-50%);z-index:30;background:#3a2418;color:#fff;border-radius:12px;padding:8px 14px;font-weight:700}
+#over .card{text-align:center}
+.rank{display:flex;flex-direction:column;gap:6px;margin:12px 0;text-align:left}
+.big{font-size:64px;line-height:1.1}
+.modal{position:fixed;inset:0;z-index:40;background:rgba(58,36,24,.45);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal .card{max-height:90vh;overflow:auto}
+.rules li{margin-bottom:6px}
+.localTag{position:fixed;left:8px;bottom:8px;z-index:50;background:#3a2418;color:#fff;font-size:12px;padding:3px 8px;border-radius:8px;opacity:.7;pointer-events:none}
+@media (max-width:760px){
+  #game{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}
+  #top{grid-column:1;gap:6px;padding:max(6px,env(safe-area-inset-top)) 8px 6px}
+  #top .rd{font-size:16px}#top .tm{font-size:17px;min-width:50px}#top .ph{font-size:13px;padding:3px 8px}
+  #top .info{flex-basis:100%;order:9;font-size:12px}
+  #top .spacer{display:none}
+  #voiceBox{order:8}
+  #side{grid-column:1;grid-row:2;flex-direction:row;border-left:0;border-bottom:3px solid #ffd2a8;padding:6px;overflow-x:auto;overflow-y:hidden;gap:6px}
+  #side .plist{flex-direction:row;gap:5px}
+  #side .pl{flex-direction:column;gap:0;padding:3px 6px;min-width:58px;border-radius:12px}
+  #side .pl .em{font-size:22px}#side .pl .nm{font-size:11px;max-width:64px;text-align:center}
+  #side .pl .nm small{display:none}
+  #side .hp{display:none}#side .st{font-size:11px;min-width:0;text-align:center;line-height:1.1}
+  #side .hpn{display:block!important;font-size:11px;font-weight:700;text-align:center}
+  #log{display:none}
+  #stage{grid-row:3}#bar{grid-row:4;padding-top:8px;gap:6px}
+  #bar button{padding:9px 11px;font-size:14px}
+  #legend{display:none}
+}
+</style>
+</head>
+<body>
+<!-- ======= TELA INICIAL ======= -->
+<div id="lobby" class="screen">
+  <div class="card col">
+    <h1>Bomba na Marmita</h1>
+    <p class="sub">Esconde-esconde explosivo com comida 💣</p>
+    <div class="mascots">🍓🍔🍕☕🍣🍪🍩🍜</div>
+    <input id="nameIn" maxlength="14" placeholder="Seu nome" autocomplete="off">
+    <div id="resumeBox" class="col"></div>
+    <button class="primary" id="btnCreate" style="font-size:18px;padding:14px">🍱 Criar sala nova</button>
+    <div>
+      <h3><span class="dot" id="dirDot"></span>Salas abertas</h3>
+      <div class="rooms" id="rooms"><div class="empty">Procurando salas...</div></div>
+    </div>
+    <details>
+      <summary>Tenho um código de sala</summary>
+      <div class="row" style="margin-top:8px"><input id="codeIn" maxlength="5" placeholder="CÓDIGO" style="text-transform:uppercase;letter-spacing:3px"><button class="blue" id="btnJoin">Entrar</button></div>
+    </details>
+    <div class="msg" id="lobbyMsg"></div>
+    <button class="small" id="helpBtn1" style="align-self:center">❓ Como jogar</button>
+  </div>
+</div>
+
+<!-- ======= SALA (escolha de personagem) ======= -->
+<div id="room" class="screen hidden">
+  <div class="card col">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap">
+      <div>Sala <span class="code" id="roomCode"></span></div>
+      <button class="small" id="copyBtn">📋 copiar link</button>
+    </div>
+    <h3 style="margin-top:4px">Escolha seu personagem</h3>
+    <div class="chars" id="charGrid"></div>
+    <h3>Jogadores <span id="pcount"></span></h3>
+    <div class="plist" id="roomPlayers"></div>
+    <div class="col" id="roomCtl"></div>
+    <div id="voiceSlot"></div>
+    <button class="small" id="helpBtn2" style="align-self:center">❓ Como jogar</button>
+  </div>
+</div>
+
+<!-- ======= JOGO ======= -->
+<div id="game">
+  <div id="top">
+    <span class="rd" id="tRound">🍱</span>
+    <span class="ph" id="tPhase"></span>
+    <span class="tm" id="tTimer">--</span>
+    <span class="info" id="tInfo"></span>
+    <span class="spacer"></span>
+    <div id="voiceBox" class="hidden"></div>
+    <button class="vb" id="helpBtn3">❓</button>
+  </div>
+  <div id="stage">
+    <canvas id="cv"></canvas>
+    <div id="zoom"><button id="zIn">＋</button><button id="zOut">－</button></div>
+    <div id="legend"></div>
+    <div id="flash"></div>
+    <div id="dice" class="hidden"></div>
+  </div>
+  <div id="side"><div class="plist" id="plist"></div><div id="log"></div></div>
+  <div id="bar"></div>
+</div>
+
+<!-- ======= FIM ======= -->
+<div id="over" class="modal hidden"><div class="card" id="overCard"></div></div>
+<div id="gone" class="modal hidden"><div class="card col" style="text-align:center"><div class="big">📡</div><p id="goneTxt"></p><button class="primary" id="retryBtn">Tentar de novo</button><button id="homeBtn">Voltar ao início</button></div></div>
+<div id="help" class="modal hidden"><div class="card">
+  <h2 style="margin-top:0">❓ Como jogar</h2>
+  <ol class="rules">
+    <li><b>Esconda-se!</b> No começo, cada um escolhe em segredo uma casa do mapa. Ninguém vê ninguém, só você enxerga o seu boneco.</li>
+    <li><b>Ataque:</b> toda rodada você tem <b>⚡3 pontos</b>. Bomba 1×1 custa 1, 2×2 custa 2 e 3×3 custa 3. Pode jogar 3 mini, uma média + uma mini, ou uma mega. Cada bomba tira <b>1 ❤️</b>. Todo mundo ataca ao mesmo tempo.</li>
+    <li><b>Achou!</b> Quem é atingido aparece no mapa (um fantasma mostra onde foi visto) e rola dados pra fugir: 1 bomba = 1 dado, 2 bombas = 2 dados, 3 bombas = 4 dados, 4 = 8 dados.</li>
+    <li><b>Fuga:</b> todo mundo vê o número que saiu 🎲, mas só você sabe pra onde foi. Tirou 1? Fácil de achar. Tirou 6? Sumiu!</li>
+    <li><b>A chapa esquenta:</b> a cada 3 rodadas o mapa perde uma borda. Quem estava nela queima o pé (-1 ❤️) e é empurrado pra dentro.</li>
+    <li><b>Vidas:</b> a cada 6 rodadas aparecem ❤️ no mapa. Só quem foge pode pegar, e pegar entrega onde você está!</li>
+    <li>Todo mundo começa com <b>7 ❤️</b>. Ganha o último que sobrar.</li>
+    <li>Dica: as casas mais escuras foram bombardeadas recentemente e estavam vazias (quem não foi atingido não se mexe!).</li>
+  </ol>
+  <button class="primary" id="helpClose" style="width:100%">Bora! 💣</button>
+</div></div>
+<div id="netBanner" class="hidden"></div>
+
+<script src="core.js"></script>
+<script src="net.js"></script>
+<script src="dir.js"></script>
+<script src="view.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
