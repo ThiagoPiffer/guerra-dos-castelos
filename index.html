@@ -1249,7 +1249,7 @@ function buildCastle(i){
   const mirrorM=new THREE.Mesh(new THREE.SphereGeometry(172,28,14,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xe8fbff,metalness:.3,roughness:.05,emissive:0xa8e6ff,emissiveIntensity:.55,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide,flatShading:true}));mirrorM.visible=false;g.add(mirrorM);
   const smokeG=new THREE.Group();smokeG.visible=false;g.add(smokeG);
   const smokeMat=new THREE.MeshStandardMaterial({color:0xb4b4b4,roughness:1,flatShading:true,transparent:true,opacity:.95});
-  for(let k=0;k<30;k++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(100,180),1),smokeMat);const a=k/30*Math.PI*2*3,rr=rnd(40,260);m.position.set(Math.cos(a)*rr,rnd(30,380),Math.sin(a)*rr);smokeG.add(m);}
+  for(let k=0;k<52;k++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(150,260),1),smokeMat);const a=k/52*Math.PI*2*4,rr=rnd(60,520);m.position.set(Math.cos(a)*rr,rnd(40,560),Math.sin(a)*rr);smokeG.add(m);}
   const steel=new THREE.MeshStandardMaterial({color:0x8fa3b8,metalness:.8,roughness:.35,flatShading:true});
   const armorM=new THREE.Group();armorM.visible=false;g.add(armorM);
   for(const s2 of[-1,1]){const a1=new THREE.Mesh(new THREE.BoxGeometry(206,22,6),steel);a1.position.set(0,70,s2*104);armorM.add(a1);const a2=new THREE.Mesh(new THREE.BoxGeometry(6,22,206),steel);a2.position.set(s2*104,70,0);armorM.add(a2);}
@@ -1274,7 +1274,7 @@ function syncCastles(){
     while(c.removed<want){const m=c.crens[c.order[c.removed++]];if(m.visible&&alive){const wp=m.getWorldPosition(new V3());spawnDebris(wp.x,wp.y,wp.z,0xb9b09f,2,260,11);}m.visible=false;}
     c.ice.visible=!!(p&&p.frozen&&alive);
     c.shieldM.visible=!!(p&&p.shield&&alive);c.mirrorM.visible=!!(p&&p.mirror&&alive);c.armorM.visible=!!(p&&p.armor&&alive);
-    c.smokeG.visible=!!(p&&p.smoke&&alive);c.smokeMat.opacity=i===me?.4:.96;
+    c.smokeG.visible=!!(p&&p.smoke&&alive&&i!==me);
   });
 }
 
@@ -1470,7 +1470,7 @@ function loop(now){
     const pouch=new V3(0,36-Math.sin(pi)*pw*40,-Math.cos(pi)*pw*48);
     const bp=c.band.geometry.attributes.position;bp.setXYZ(1,pouch.x,pouch.y,pouch.z);bp.needsUpdate=true;
     if(aim&&aim.slot===i&&p&&p.shot){setAimProj(p.shot);aimProj.m.visible=true;aimProj.m.position.copy(c.sling.localToWorld(pouch.clone()));}
-    if(c.smokeG.visible){c.smokeG.rotation.y+=dt*0.08;if(Math.random()<0.5)part(SMOKE,cx+rnd(-220,220),rnd(40,320),cz+rnd(-220,220),{vy:rnd(8,25),life:rnd(3,5),c:0x8a8a8a,s:rnd(120,200),grow:20,a:.5});}
+    if(c.smokeG.visible){const dc=Math.hypot(camPos.x-cx,camPos.z-cz),op=Math.max(0,Math.min(.96,(dc-750)/450*.96));c.smokeMat.opacity=op;c.smokeG.children.forEach(m=>m.visible=op>0.03);c.smokeG.rotation.y+=dt*0.06;if(op>0.3&&Math.random()<0.6)part(SMOKE,cx+rnd(-450,450),rnd(60,560),cz+rnd(-450,450),{vy:rnd(8,25),life:rnd(3,5),c:0x8a8a8a,s:rnd(160,280),grow:20,a:.5*op});}
     if(c.shieldM.visible)c.shieldM.material.opacity=.22+Math.sin(t*3)*.06;
     if(p&&p.alive){const dmg=1-p.hp/MAX_HP;
       if(Math.random()<dmg*0.35)part(SMOKE,cx+rnd(-70,70),rnd(110,170),cz+rnd(-70,70),{vx:Math.sin(wind.a)*wind.f*4,vy:rnd(25,50),vz:Math.cos(wind.a)*wind.f*4,life:rnd(2,3),c:0x5a5550,s:rnd(30,55),grow:25,a:.5});
