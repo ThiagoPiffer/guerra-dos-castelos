@@ -68,6 +68,10 @@ details ul{padding-left:18px;margin:6px 0}
 .pr.talk{box-shadow:0 0 0 2px #06d6a0,0 0 12px 4px #06d6a0}
 .money{color:#2b7a0b}
 #turnPill{position:fixed;top:74px;left:50%;transform:translateX(-50%);z-index:11;background:rgba(255,250,240,.95);border:3px solid #3b2a1a;border-radius:30px;padding:6px 16px;font-weight:bold;font-size:15px;pointer-events:none;white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+#kickBar{position:fixed;top:116px;left:50%;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:6px;align-items:center}
+#kickBar .kv{background:rgba(255,250,240,.97);border:3px solid #3b2a1a;border-radius:14px;padding:6px 10px;font-weight:bold;font-size:14px;display:flex;gap:8px;align-items:center;white-space:nowrap;box-shadow:0 4px 0 rgba(59,42,26,.5)}
+#kickBar .kv.voted{opacity:.85}#kickBar button.on{background:#06d6a0}#kickBar button.no.on{background:#ef476f;color:#fff}
+@media (max-width:760px){#kickBar{top:104px}#kickBar .kv{font-size:12px;padding:4px 8px}}
 #turnPill.mine{background:#ef476f;color:#fff}
 #netBanner{position:fixed;top:160px;left:50%;transform:translateX(-50%);z-index:26;background:#ffd166;border:3px solid #3b2a1a;border-radius:12px;padding:6px 14px;font-weight:bold;font-size:14px;max-width:60vw;text-align:center;pointer-events:none}
 #netBanner.bad{background:#ff8fa3}
@@ -159,6 +163,7 @@ th{font-size:12px;color:#7a5c3e}
 </div>
 <div id="turnPill" class="hidden"></div>
 <div id="netBanner" class="hidden"></div>
+<div id="kickBar" class="hidden"></div>
 <div id="aimInfo" class="hidden"></div>
 <div id="feed"></div>
 <canvas id="mini" class="hidden" width="300" height="300"></canvas>
@@ -209,6 +214,7 @@ th{font-size:12px;color:#7a5c3e}
         <li><b>Leilão:</b> a cada rodada aparecem cartas de tiro (metade do número de jogadores vivos, no máximo 5). Cada um escolhe <b>uma carta</b> e dá um lance secreto em gold. Em cada carta o maior lance leva e paga. Quem perde não paga nada e atira a ⚪ Pedrinha.</li>
         <li><b>Empate:</b> se dois ou mais dão o mesmo maior lance, eles disputam de novo, só valendo lance <b>maior</b> que o do empate. Quem não puder ou não quiser subir, desiste. Se todo mundo desistir, a carta fica sem dono!</li>
         <li>😤 <b>Vingança:</b> cada ataque que você leva entre uma vez sua e a próxima é contado. Na sua vez você atira 1 vez se levou 1 ataque, 2 se levou 2, 4 se levou 3, 8 se levou 4 ou mais. A injustiça é cobrada! <b>Só vale com 3 ou mais castelos de pé</b>; no 1 contra 1 fica desligada.</li>
+        <li>📴 <b>Jogador caiu:</b> quem está na sala pode votar para expulsar. Se todos votarem sim, ele sai e o castelo dele cai.</li>
         <li>🐌 <b>Caracol Envenenado:</b> quem for acertado joga a próxima vez com a mira tremendo.</li>
         <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b>, explosão maior e <b>+1 gold</b>. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −30%.</li>
         <li>🕳️ <b>Crateras:</b> cada explosão afunda o chão. Os morros vão sumindo até virar chão reto.</li>
@@ -451,7 +457,7 @@ function hbroadcast(extra){
 }
 function setTimer(ms,fn){clearTimeout(HS.timer);HS.s.timerEnd=Date.now()+ms;HS.timer=setTimeout(fn,ms);}
 function clearTimer(){clearTimeout(HS.timer);HS.timer=null;HS.s.timerEnd=0;}
-function newPlayer(slot,name,cid,token){return{slot,name,cid,token,color:COLORS[slot],hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:false,mirror:false,smoke:0,armor:0,bat:false,poison:false,poisoned:false,connected:true,away:false,mic:'off',pid:null,goneAt:0,lastSeen:Date.now(),hasBid:false};}
+function newPlayer(slot,name,cid,token){return{slot,name,cid,token,color:COLORS[slot],hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:false,mirror:false,smoke:0,armor:0,bat:false,poison:false,poisoned:false,kicked:false,connected:true,away:false,mic:'off',pid:null,goneAt:0,lastSeen:Date.now(),hasBid:false};}
 function reslot(){HS.s.players.forEach((p,i)=>{p.slot=i;p.color=COLORS[i];if(p.connected)sendTo(p.cid,{t:'welcome',you:i});});}
 const isGone=p=>!p.connected&&Date.now()-p.goneAt>=GRACE_MS;
 function pidFor(cid){return cid==='self'?(net&&net.peer?net.peer.id:null):(HS.pids[cid]||null);}
@@ -462,7 +468,8 @@ function hostOnData(cid,m){
   if(p)p.lastSeen=Date.now();
   if(m.t==='join'){
     const old=m.token?s.players.find(q=>q.token===m.token):null;
-    if(old){const was=!old.connected;old.cid=cid;old.pid=pidFor(cid);old.connected=true;old.goneAt=0;old.away=false;old.lastSeen=Date.now();
+    if(old&&old.kicked){sendTo(cid,{t:'reject',reason:'Você foi expulso da sala pelos outros jogadores.'});return;}
+    if(old){if(s.kickVotes)delete s.kickVotes[old.slot];const was=!old.connected;old.cid=cid;old.pid=pidFor(cid);old.connected=true;old.goneAt=0;old.away=false;old.lastSeen=Date.now();
       sendTo(cid,{t:'welcome',you:old.slot});if(was&&cid!=='self')hlog(`🔌 ${old.name} voltou!`);hbroadcast();return;}
     if(p)return;
     if(s.phase!=='lobby'||s.closing||s.players.length>=MAX_PLAYERS){sendTo(cid,{t:'reject',reason:s.phase==='lobby'?'A sala está cheia!':'O jogo já começou.'});return;}
@@ -483,7 +490,30 @@ function hostOnData(cid,m){
     case 'vis':{const a=!!m.away;if(p.away!==a){p.away=a;if(cid==='self')s.hostAway=a;hbroadcast();}break;}
     case 'mic':{const v=['on','muted','off'].includes(m.v)?m.v:'off';if(p.mic!==v){p.mic=v;hbroadcast();}break;}
     case 'restart':if(cid==='self'&&s.phase==='gameover')hostRestart();break;
+    case 'kickvote':hostKickVote(p,m.target,m.v);break;
   }
+}
+function kickVoters(t){return HS.s.players.filter(q=>q.connected&&!q.kicked&&q.slot!==t.slot);}
+function hostKickVote(p,target,v){
+  const s=HS.s;if(s.phase==='lobby'||!p.connected||p.kicked)return;
+  const t=s.players[target|0];if(!t||t===p||t.connected||t.kicked)return;
+  s.kickVotes=s.kickVotes||{};const vv=s.kickVotes[t.slot]||(s.kickVotes[t.slot]={});vv[p.slot]=!!v;
+  const voters=kickVoters(t);
+  if(voters.length&&voters.every(q=>vv[q.slot]===true)){hostKick(t);return;}
+  hbroadcast();
+}
+function hostKick(t){
+  const s=HS.s;if(s.kickVotes)delete s.kickVotes[t.slot];
+  t.kicked=true;t.mic='off';
+  if(t.alive){t.alive=false;t.hp=0;t.frozen=false;t.burn=null;t.shot=null;t.shotsLeft=0;t.shield=t.mirror=t.bat=t.poison=t.poisoned=false;t.smoke=0;t.armor=0;}
+  hlog(`🚫 ${t.name} foi expulso da sala por votação`);
+  if(!revengeOn(s.players))s.players.forEach(q=>q.hitsTaken=0);
+  if(s.phase==='gameover'){hbroadcast();return;}
+  if(checkGameOver())return;
+  if(s.phase==='auction'){if(!t.hasBid){HS.bids[t.slot]={card:-1,amount:0};t.hasBid=true;}hbroadcast();if(allBid())resolveAuction();return;}
+  if(s.phase==='tiebreak'){if(!t.hasBid){HS.tieBids[t.slot]=-1;t.hasBid=true;}hbroadcast();if(allBid())resolveTiebreak();return;}
+  if(s.phase==='shooting'&&s.current===t.slot&&!s.animating){hbroadcast();nextTurn();return;}
+  hbroadcast();
 }
 function hostOnClose(cid){if(!HS)return;const p=HS.s.players.find(q=>q.cid===cid);if(p)hostLost(p);}
 function hostLost(p){
@@ -492,7 +522,9 @@ function hostLost(p){
     if(s.closing){clearTimeout(HS.startTimer);s.closing=false;}reslot();hbroadcast();return;}
   if(!p.connected)return;
   p.connected=false;p.cid=null;p.pid=null;p.mic='off';p.goneAt=Date.now();p.away=false;
-  hlog(`📴 ${p.name} caiu, esperando voltar...`);hbroadcast();setTimeout(graceCheck,GRACE_MS+200);
+  hlog(`📴 ${p.name} caiu, esperando voltar...`);
+  if(s.kickVotes)for(const k of Object.keys(s.kickVotes)){const t=s.players[k];if(!t)continue;const vv=s.kickVotes[k],vs=kickVoters(t);if(vs.length&&vs.every(q=>vv[q.slot]===true)){hostKick(t);return;}}
+  hbroadcast();setTimeout(graceCheck,GRACE_MS+200);
 }
 function graceCheck(){
   if(!HS)return;const s=HS.s;
@@ -513,12 +545,12 @@ setInterval(()=>{
 
 function hostStartGame(){
   const s=HS.s;s.closing=false;
-  s.players.forEach(p=>Object.assign(p,{hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hasBid:false,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:false,mirror:false,smoke:0,armor:0,bat:false,poison:false,poisoned:false}));
+  s.players.forEach(p=>Object.assign(p,{hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hasBid:false,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:false,mirror:false,smoke:0,armor:0,bat:false,poison:false,poisoned:false,kicked:false}));
   s.world=genWorld(s.players.length,(Math.random()*2**31)|0);
-  s.round=0;s.winner=-1;s.log=[];s.ties=[];s.shotNo=0;hlog('⚔️ Que comece a guerra!');startAuction();
+  s.round=0;s.winner=-1;s.log=[];s.ties=[];s.shotNo=0;s.kickVotes={};hlog('⚔️ Que comece a guerra!');startAuction();
 }
 function hostRestart(){
-  const s=HS.s;s.players=s.players.filter(p=>p.connected);reslot();
+  const s=HS.s;s.players=s.players.filter(p=>p.connected&&!p.kicked);s.kickVotes={};reslot();
   if(s.players.length<2){s.phase='lobby';s.closing=false;hlog('Aguardando jogadores...');hbroadcast();return;}
   hostStartGame();
 }
@@ -875,6 +907,17 @@ function updateNetBanner(){
 const nameDot=i=>`<span class="dot" style="background:${S.players[i].color}"></span> ${esc(S.players[i].name)}`;
 function shotCountTxt(p){return p&&p.shotsTotal>1?` · ${Math.min(p.shotsTotal,p.shotsTotal-p.shotsLeft+1)}/${p.shotsTotal} ${p.why}`:'';}
 
+let kickRendered='';
+function renderKick(){
+  const el=$('kickBar');const mp=S&&S.players[me];
+  const list=(S&&S.phase!=='lobby'&&mp&&mp.connected&&!mp.kicked)?S.players.filter(p=>p.slot!==me&&!p.connected&&!p.kicked):[];
+  const key=JSON.stringify([list.map(p=>p.slot),S&&S.kickVotes]);
+  show('kickBar',list.length>0);if(key===kickRendered)return;kickRendered=key;
+  el.innerHTML=list.map(t=>{const vv=(S.kickVotes||{})[t.slot]||{};
+    const voters=S.players.filter(q=>q.connected&&!q.kicked&&q.slot!==t.slot);const yes=voters.filter(q=>vv[q.slot]===true).length;const mine=vv[me];
+    return `<div class="kv${mine!==undefined?' voted':''}">📴 ${esc(t.name)} caiu · expulsar? <button class="small${mine===true?' on':''}" data-k="${t.slot}" data-v="1">👍 Sim</button><button class="small no${mine===false?' on':''}" data-k="${t.slot}" data-v="0">👎 Não</button> <span>${yes}/${voters.length}</span></div>`;}).join('');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{act({t:'kickvote',target:+b.dataset.k,v:b.dataset.v==='1'});});
+}
 function updateUI(){
   if(!S||me<0){show('lobby',true);show('waiting',false);show('hud',false);show('board',false);show('mini',false);show('aimCtl',false);show('turnPill',false);show('myShot',false);show('tiePanel',false);return;}
   const ph=S.phase,wide=innerWidth>1100;
@@ -894,6 +937,7 @@ function updateUI(){
   else if(ph==='tiebreak'){tp.textContent='⚔️ Desempate!';show('turnPill',true);}
   else if(ph==='auctionResult'){tp.textContent='📜 Resultado do leilão';show('turnPill',true);}
   else show('turnPill',false);
+  renderKick();
   show('auction',ph==='auction');if(ph==='auction')renderAuction();
   show('tiePanel',ph==='tiebreak');if(ph==='tiebreak')renderTie();
   show('result',ph==='auctionResult');if(ph==='auctionResult')renderResult();
@@ -921,7 +965,7 @@ function renderPlayers(){
   S.players.forEach((p,i)=>{const el=$('pr'+i);
     el.style.setProperty('--c',p.color);
     el.className='pr'+(p.alive?'':' dead')+(i===me?' me':'')+(p.connected?'':' off')+(S.phase==='shooting'&&S.current===i?' turn':'')+(el.classList.contains('talk')?' talk':'');
-    const st=(p.shield?'🛡️':'')+(p.mirror?'🪞':'')+(p.bat?'⚾':'')+(p.poison||p.poisoned?'🐌':'')+(p.smoke?'🌫️':'')+(p.armor?'🦾':'')+(p.double?'⭐':'')+(p.frozen?'❄️':'')+(p.burn?'🔥':'')+(p.alive&&p.hitsTaken&&revengeOn(S.players)?`😤${p.hitsTaken}`:'')+(!p.connected?'📴':'')+(p.away&&p.connected?'💤':'')+(p.mic==='on'?'🎤':p.mic==='muted'?'🔇':'')+(!p.alive?'💀':'')+((S.phase==='auction'||S.phase==='tiebreak')&&p.alive&&!p.hasBid?'⏳':'');
+    const st=(p.shield?'🛡️':'')+(p.mirror?'🪞':'')+(p.bat?'⚾':'')+(p.poison||p.poisoned?'🐌':'')+(p.smoke?'🌫️':'')+(p.armor?'🦾':'')+(p.double?'⭐':'')+(p.frozen?'❄️':'')+(p.burn?'🔥':'')+(p.alive&&p.hitsTaken&&revengeOn(S.players)?`😤${p.hitsTaken}`:'')+(p.kicked?'🚫':!p.connected?'📴':'')+(p.away&&p.connected?'💤':'')+(p.mic==='on'?'🎤':p.mic==='muted'?'🔇':'')+(!p.alive?'💀':'')+((S.phase==='auction'||S.phase==='tiebreak')&&p.alive&&!p.hasBid?'⏳':'');
     const pct=Math.max(0,p.hp/MAX_HP*100);
     const h=`<span class="nm">${esc(p.name)} ${st}</span><span class="hpb"><i class="${pct<35?'low':''}" style="width:${pct}%"></i><b>${p.hp}</b></span><span class="ri"><span class="money">🪙${p.money}</span> ${p.shot?SHOTS[p.shot].icon:''}</span>`;
     if(el._h!==h){el._h=h;el.innerHTML=h;}});
