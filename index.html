@@ -1244,9 +1244,12 @@ function buildCastle(i){
   const band=new THREE.Line(bandGeo,new THREE.LineBasicMaterial({color:0x3b1f0b}));sling.add(band);
   const ice=new THREE.Mesh(new THREE.BoxGeometry(206,190,206),new THREE.MeshStandardMaterial({color:0xbdf0ff,transparent:true,opacity:.38,roughness:.2,emissive:0x2a6f8a,emissiveIntensity:.3}));
   ice.position.y=95;ice.visible=false;g.add(ice);
-  const domeGeo=new THREE.SphereGeometry(165,28,14,0,Math.PI*2,0,Math.PI/2);
-  const shieldM=new THREE.Mesh(domeGeo,new THREE.MeshStandardMaterial({color:0x5ab0ff,transparent:true,opacity:.28,emissive:0x2a7de1,emissiveIntensity:.6,depthWrite:false,side:THREE.DoubleSide}));shieldM.visible=false;g.add(shieldM);
-  const mirrorM=new THREE.Mesh(new THREE.SphereGeometry(172,28,14,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xe8fbff,metalness:.3,roughness:.05,emissive:0xa8e6ff,emissiveIntensity:.55,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide,flatShading:true}));mirrorM.visible=false;g.add(mirrorM);
+  const domeGeo=new THREE.SphereGeometry(300,40,20,0,Math.PI*2,0,Math.PI/2);
+  const shieldM=new THREE.Group();shieldM.visible=false;g.add(shieldM);
+  const shieldSkin=new THREE.Mesh(domeGeo,new THREE.MeshStandardMaterial({color:0x5ab0ff,transparent:true,opacity:.3,emissive:0x2a7de1,emissiveIntensity:.7,depthWrite:false,side:THREE.DoubleSide}));shieldM.add(shieldSkin);
+  const shieldGrid=new THREE.Mesh(new THREE.SphereGeometry(302,18,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({color:0xbfe6ff,wireframe:true,transparent:true,opacity:.55}));shieldM.add(shieldGrid);
+  const shieldRim=new THREE.Mesh(new THREE.TorusGeometry(300,7,8,64),new THREE.MeshBasicMaterial({color:0x8fd3ff}));shieldRim.rotation.x=Math.PI/2;shieldRim.position.y=4;shieldM.add(shieldRim);
+  const mirrorM=new THREE.Mesh(new THREE.SphereGeometry(310,32,16,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xe8fbff,metalness:.3,roughness:.05,emissive:0xa8e6ff,emissiveIntensity:.55,transparent:true,opacity:.38,depthWrite:false,side:THREE.DoubleSide,flatShading:true}));mirrorM.visible=false;g.add(mirrorM);
   const smokeG=new THREE.Group();smokeG.visible=false;g.add(smokeG);
   const smokeMat=new THREE.MeshStandardMaterial({color:0xb4b4b4,roughness:1,flatShading:true,transparent:true,opacity:.95});
   for(let k=0;k<52;k++){const m=new THREE.Mesh(new THREE.IcosahedronGeometry(rnd(150,260),1),smokeMat);const a=k/52*Math.PI*2*4,rr=rnd(60,520);m.position.set(Math.cos(a)*rr,rnd(40,560),Math.sin(a)*rr);smokeG.add(m);}
@@ -1471,7 +1474,7 @@ function loop(now){
     const bp=c.band.geometry.attributes.position;bp.setXYZ(1,pouch.x,pouch.y,pouch.z);bp.needsUpdate=true;
     if(aim&&aim.slot===i&&p&&p.shot){setAimProj(p.shot);aimProj.m.visible=true;aimProj.m.position.copy(c.sling.localToWorld(pouch.clone()));}
     if(c.smokeG.visible){const dc=Math.hypot(camPos.x-cx,camPos.z-cz),op=Math.max(0,Math.min(.96,(dc-750)/450*.96));c.smokeMat.opacity=op;c.smokeG.children.forEach(m=>m.visible=op>0.03);c.smokeG.rotation.y+=dt*0.06;if(op>0.3&&Math.random()<0.6)part(SMOKE,cx+rnd(-450,450),rnd(60,560),cz+rnd(-450,450),{vy:rnd(8,25),life:rnd(3,5),c:0x8a8a8a,s:rnd(160,280),grow:20,a:.5*op});}
-    if(c.shieldM.visible)c.shieldM.material.opacity=.22+Math.sin(t*3)*.06;
+    if(c.shieldM.visible){c.shieldM.children[0].material.opacity=.24+Math.sin(t*3)*.07;c.shieldM.children[1].rotation.y+=dt*0.25;}
     if(p&&p.alive){const dmg=1-p.hp/MAX_HP;
       if(Math.random()<dmg*0.35)part(SMOKE,cx+rnd(-70,70),rnd(110,170),cz+rnd(-70,70),{vx:Math.sin(wind.a)*wind.f*4,vy:rnd(25,50),vz:Math.cos(wind.a)*wind.f*4,life:rnd(2,3),c:0x5a5550,s:rnd(30,55),grow:25,a:.5});
       if(p.burn)for(let k=0;k<2;k++)part(FX,cx+rnd(-75,75),rnd(100,165),cz+rnd(-75,75),{vy:rnd(40,90),g:-20,life:rnd(.3,.7),c:Math.random()<.5?0xff5400:0xffb703,s:rnd(18,34)});}
