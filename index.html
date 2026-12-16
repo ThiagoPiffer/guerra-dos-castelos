@@ -2491,7 +2491,7 @@ function loop(now){
   else if(anim){
     if(projs.length){const p=projs[0];const h=tmp.set(p.vel.x,0,p.vel.z);if(h.lengthSq()<0.01)h.set(Math.sin(anim.r.yaw),0,Math.cos(anim.r.yaw));h.normalize();
       tp.copy(p.pos).addScaledVector(h,-420*ZOOM).add(new V3(0,170*ZOOM,0));tl.copy(p.pos).addScaledVector(h,150);k=4.5;}
-    else if(anim.lastBoom){const h=new V3(Math.sin(anim.r.yaw),0,Math.cos(anim.r.yaw)),mu=anim.r.key==='missil';tl.copy(anim.lastBoom);if(mu)tl.y+=220;tp.copy(anim.lastBoom).addScaledVector(h,-(mu?1150:620)*ZOOM).add(new V3(0,(mu?760:360)*ZOOM,0));tp.y=Math.max(tp.y,terrainH(tp.x,tp.z)+(mu?320:180));k=mu?2.2:3;}
+    else if(anim.lastBoom){const h=new V3(Math.sin(anim.r.yaw),0,Math.cos(anim.r.yaw)),mu=anim.r.key==='missil';tl.copy(anim.lastBoom);if(mu)tl.y+=220;const zc=mu?Math.min(ZOOM,1.25):Math.min(ZOOM,2);tp.copy(anim.lastBoom).addScaledVector(h,-(mu?1150:620)*zc).add(new V3(0,(mu?760:360)*zc,0));tp.y=Math.max(tp.y,terrainH(tp.x,tp.z)+(mu?320:180));k=mu?2.2:3;}
   }else if(S&&S.phase==='shooting'&&S.frozenTurn&&S.current>=0&&S.world&&S.world.castles[S.current]){const[cx,cz]=CP(S.current),a=t*0.35;
     const zr=Math.max(1,ZOOM);tp.set(cx+Math.sin(a)*520*zr,0,cz+Math.cos(a)*520*zr);tp.y=Math.max(620*zr,terrainH(tp.x,tp.z)+260);tl.set(cx,130,cz);k=3;
   }else if(aim){const L=launchPoint(aim.slot),h=new V3(Math.sin(aim.base),0,Math.cos(aim.base));
