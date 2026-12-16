@@ -339,6 +339,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>⚡ <b>Rodada múltipla de 5</b> (5, 10, 15...): <b>DANO DOBRADO</b> — todo acerto da rodada causa o dobro de dano.</li>
         <li>☄️ Quando a <b>chuva de meteoros</b> é anunciada, o leilão só tem <b>cartas de defesa</b> por 2 rodadas (a do aviso e a do evento).</li>
         <li>❄️ <b>Congelado:</b> se for congelado antes de jogar, perde a vez nesta rodada. Se já tinha jogado, fica fora do próximo leilão e perde a vez na próxima rodada.</li>
+        <li>🤖 <b>Bots:</b> o anfitrião pode adicionar bots na sala de espera para testar ou completar a partida. Eles dão lances e atiram sozinhos (e erram um pouquinho).</li>
         <li>⛈️ <b>Clima raro:</b> às vezes o céu escurece e chega um evento na rodada seguinte (dura uma rodada): 🌧️ <b>Tempestade</b> (uma faixa de chuva que ninguém consegue enxergar através), 🌪️ <b>Tornado</b> (o tiro que passa nele dá uma volta inteira e segue) ou ☄️ <b>Chuva de meteoros</b> (cai 2,5× o número de jogadores; cada meteoro dá o dano do Meteoro).</li>
         <li>🐌 <b>Caracol Envenenado:</b> quem for acertado joga a próxima vez com a mira tremendo.</li>
         <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b>, explosão maior e <b>+1 gold</b>. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −25% (dano ×0,75).</li>
@@ -360,6 +361,7 @@ th{font-size:12px;color:#7a5c3e}
     <p class="hint" id="waitHint"></p>
     <ul id="waitList"></ul>
     <div class="roofBox"><b>Topo das torres:</b><div class="roofPick" id="roofPick2"></div></div>
+    <div class="row hidden" id="botRow" style="width:100%"><button class="small" id="btnAddBot" style="flex:1">🤖 + Adicionar bot</button><button class="small" id="btnRmBot" style="flex:1">🤖 − Remover bot</button></div>
     <button id="btnStartEarly" class="hidden primary" style="width:100%">Começar</button>
   </div>
 </div>
@@ -603,6 +605,38 @@ function act(msg){if(isHost)setTimeout(()=>hostOnData('self',msg),0);else if(net
 
 // ================= ANFITRIÃO (regras) =================
 let HS=null;const HS_PIDS={};
+// ================= BOTS (simulados pelo anfitrião) =================
+const BOT_NAMES=['Robô Zeca','Robô Lia','Robô Tonho','Robô Bia','Robô Duda','Robô Gus','Robô Mel','Robô Juca','Robô Nina'];
+function hostAddBot(){const s=HS.s;const used=new Set(s.players.map(p=>p.name));const nm=BOT_NAMES.find(n=>!used.has(n))||('Robô '+(s.players.length+1));
+  const keys=Object.keys(ROOFS);const b=newPlayer(s.players.length,nm,null,'bot'+rid(),keys[Math.floor(Math.random()*keys.length)]);b.bot=true;b.connected=true;b.mic='off';
+  s.players.push(b);hlog(`🤖 ${nm} entrou na sala`);reslot();hbroadcast();try{publishRoom();}catch(e){}}
+const botPlan={};
+function botAim(p){const s=HS.s;const others=s.players.filter(q=>q.alive&&q.slot!==p.slot&&!q.smoke);if(!others.length)return{yaw:0,pitch:0.8,power:0.5};
+  const tgt=others[Math.floor(Math.random()*others.length)].slot,yaw=yawTo(p.slot,tgt),alive=s.players.filter(q=>q.alive).map(q=>q.slot);
+  const prevW=WORLD;WORLD=s.world;WX=s.weather||null;let best=null;
+  for(const deg of [45,52,40,58,35,64].sort(()=>Math.random()-.5)){const pt=deg*Math.PI/180;
+    for(let pw=0.1;pw<=1.001&&!best;pw+=0.012){const r=simulate(p.slot,yaw,pt,pw,s.wind,p.shot||'pedrinha',alive);if(r.explosions.some(e=>e.direct===tgt))best={yaw,pitch:pt,power:pw};}
+    if(best)break;}
+  WORLD=prevW;
+  if(!best)best={yaw,pitch:0.8,power:0.55+Math.random()*0.2};
+  // erra um pouquinho, pra não ser perfeito
+  return{yaw:best.yaw+(Math.random()*2-1)*0.035,pitch:best.pitch,power:Math.max(0.08,Math.min(1,best.power*(1+(Math.random()*2-1)*0.035)))};}
+function botTick(){
+  if(!HS||!isHost)return;const s=HS.s,now=Date.now();
+  const bots=s.players.filter(p=>p.bot&&p.alive);if(!bots.length)return;
+  for(const b of bots){const id=b.token;
+    if(s.phase==='auction'&&!b.hasBid){const k='a'+s.round+'-'+s.auction.stage;if(botPlan[id]!==k){botPlan[id]=k;botPlan[id+'t']=now+1200+Math.random()*3500;}
+      else if(now>=botPlan[id+'t']){const A=s.auction;const av=A.avail.filter(i=>!(ITEMS[A.cards[i].shot].min3&&s.players.filter(q=>q.alive).length<3));
+        if(b.money>0&&av.length&&Math.random()<0.75){const c=av[Math.floor(Math.random()*av.length)];const amt=Math.max(1,Math.min(b.money,1+Math.floor(Math.random()*Math.min(4,b.money))));hostBid(b,amt,c,false);}
+        else hostBid(b,0,-1,false);}}
+    else if(s.phase==='tiebreak'&&!b.hasBid){const t=s.ties.find(x=>x.players.includes(b.slot));if(!t)continue;const k='t'+s.tieKey;
+      if(botPlan[id]!==k){botPlan[id]=k;botPlan[id+'t']=now+1500+Math.random()*3000;}
+      else if(now>=botPlan[id+'t'])hostTieBid(b,b.money>=t.min&&Math.random()<0.6?Math.min(b.money,t.min+Math.floor(Math.random()*2)):-1,false);}
+    else if(s.phase==='shooting'&&s.current===b.slot&&!s.animating&&!s.frozenTurn&&b.shot&&b.shotsLeft>0){const k='s'+s.shotNo+'-'+b.shotsLeft;
+      if(botPlan[id]!==k){botPlan[id]=k;botPlan[id+'t']=now+1800+Math.random()*1500;}
+      else if(now>=botPlan[id+'t']){botPlan[id+'t']=Infinity;const a=botAim(b);hostFire(b,a.yaw,a.pitch,a.power);}}}
+}
+setInterval(botTick,400);
 function hostInit(code){HS={code,s:{phase:'lobby',players:[],round:0,offers:[],auction:null,ties:[],order:[],turnIdx:-1,current:-1,shotNo:0,wind:{a:0,f:0},timerEnd:0,timerLeft:0,log:[],winner:-1,animating:false,closing:false,hostAway:false,world:null},bids:{},tieBids:{},timer:null,startTimer:null,pids:HS_PIDS};}
 function hlog(t){const L=HS.s.log;L.push(t);if(L.length>10)L.shift();}
 function hostSave(){if(HS&&HS.s.training)return;try{localStorage.setItem('gdc_host',JSON.stringify({code:HS.code,at:Date.now(),s:HS.s,bids:HS.bids,tieBids:HS.tieBids,token:myToken,name:myName}));}catch(e){}}
@@ -638,6 +672,8 @@ function hostOnData(cid,m){
   }
   if(!p){sendTo(cid,{t:'rejoin'});return;}
   switch(m.t){
+    case 'addbot':if(cid==='self'&&s.phase==='lobby'&&!s.closing&&s.players.length<MAX_PLAYERS)hostAddBot();break;
+    case 'rmbot':if(cid==='self'&&s.phase==='lobby'&&!s.closing){const i=s.players.map(q=>q.bot).lastIndexOf(true);if(i>=0){s.players.splice(i,1);reslot();hbroadcast();publishRoom&&publishRoom();}}break;
     case 'start':if(cid==='self'&&s.phase==='lobby'&&!s.closing&&s.players.length>=2){s.closing=true;hlog('🔒 Sala fechada! Começando...');hbroadcast();HS.startTimer=setTimeout(hostStartGame,1500);}break;
     case 'bid':hostBid(p,m.amount,m.card,!!m.hold);break;
     case 'tiebid':hostTieBid(p,m.amount,!!m.hold);break;
@@ -653,7 +689,7 @@ function hostOnData(cid,m){
     case 'train':if(s.training)hostTrain(p,m);break;
   }
 }
-function kickVoters(t){return HS.s.players.filter(q=>q.connected&&!q.kicked&&q.slot!==t.slot);}
+function kickVoters(t){return HS.s.players.filter(q=>q.connected&&!q.kicked&&!q.bot&&q.slot!==t.slot);}
 function hostKickVote(p,target,v){
   const s=HS.s;if(s.phase==='lobby'||!p.connected||p.kicked)return;
   const t=s.players[target|0];if(!t||t===p||t.connected||t.kicked)return;
@@ -698,7 +734,7 @@ function graceCheck(){
 }
 setInterval(()=>{
   if(!HS||!isHost)return;const now=Date.now();
-  for(const p of HS.s.players){if(p.cid==='self'||!p.connected||p.dummy)continue;
+  for(const p of HS.s.players){if(p.cid==='self'||!p.connected||p.dummy||p.bot)continue;
     sendTo(p.cid,{t:'ping'});
     if(now-(p.lastSeen||now)>HB_TIMEOUT)hostLost(p);}
 },HB_MS);
@@ -1246,9 +1282,10 @@ function updateUI(){
 function renderWaiting(){
   $('roomCode').textContent=roomCode;
   let h='';for(let i=0;i<MAX_PLAYERS;i++){const p=S.players[i];
-    h+=p?`<li><span class="dot" style="background:${p.color}"></span>${(ROOFS[p.roof]||ROOFS.telhado).icon} ${esc(p.name)}${i===0?' 👑':''}${i===me?' <small>(você)</small>':''}${p.mic==='on'?' 🎤':''}</li>`:`<li class="empty"><span class="dot"></span>vaga livre</li>`;}
+    h+=p?`<li><span class="dot" style="background:${p.color}"></span>${(ROOFS[p.roof]||ROOFS.telhado).icon} ${esc(p.name)}${i===0?' 👑':''}${p.bot?' 🤖':''}${i===me?' <small>(você)</small>':''}${p.mic==='on'?' 🎤':''}</li>`:`<li class="empty"><span class="dot"></span>vaga livre</li>`;}
   $('waitList').innerHTML=h;
   $('waitHint').textContent=S.closing?'🔒 Sala fechada! Começando...':`Mande o link para os amigos. ${S.players.length}/${MAX_PLAYERS} jogadores. ${isHost?'Quando todo mundo entrar, clique em Começar (ou a sala fecha sozinha com 10). Você é o anfitrião: deixe esta aba aberta!':'O jogo começa quando o anfitrião clicar em Começar (ou com 10 jogadores).'}`;
+  show('botRow',isHost&&!S.closing);$('btnAddBot').disabled=S.players.length>=MAX_PLAYERS;$('btnRmBot').disabled=!S.players.some(p=>p.bot);
   const b=$('btnStartEarly');b.classList.toggle('hidden',!(isHost&&S.players.length>=2&&!S.closing));
   b.textContent=`Começar com ${S.players.length} jogadores`;
 }
@@ -1386,7 +1423,7 @@ function resumeHost(saved){
         isHost=true;roomCode=saved.code;HS={code:saved.code,s:saved.s,bids:saved.bids||{},tieBids:saved.tieBids||{},timer:null,startTimer:null,pids:HS_PIDS};const s=HS.s;
         s.hostAway=false;s.closing=false;s.ties=s.ties||[];
         if(s.phase==='lobby')s.players=s.players.filter(p=>p.token===myToken);
-        s.players.forEach(p=>{p.mic='off';p.pid=null;if(p.token===myToken){p.cid='self';p.connected=true;p.away=false;}else{p.cid=null;p.connected=false;p.goneAt=Date.now();p.away=false;}});
+        s.players.forEach(p=>{p.mic='off';p.pid=null;if(p.token===myToken){p.cid='self';p.connected=true;p.away=false;}else if(p.bot){p.cid=null;p.connected=true;}else{p.cid=null;p.connected=false;p.goneAt=Date.now();p.away=false;}});
         if(s.phase==='lobby')s.players.forEach((p,i)=>{p.slot=i;p.color=COLORS[i];});
         if(s.phase!=='lobby'&&s.phase!=='gameover')hlog('🔁 O anfitrião voltou! Reconectando jogadores...');
         hostOnData('self',{t:'join',token:myToken,name:myName,roof:myRoof});
@@ -1438,6 +1475,8 @@ $('btnJoin').onclick=()=>{const n=getName();if(!n||!netOk())return;const c=$('co
 $('codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')$('btnJoin').click();});
 $('nameIn').addEventListener('keydown',e=>{if(e.key==='Enter')($('codeIn').value.trim()?$('btnJoin'):$('btnCreate')).click();});
 $('btnStartEarly').onclick=()=>act({t:'start'});
+$('btnAddBot').onclick=()=>act({t:'addbot'});
+$('btnRmBot').onclick=()=>act({t:'rmbot'});
 $('copyBtn').onclick=()=>{const link=location.href.split('#')[0].split('?')[0]+(LOCAL?'?local':'')+'#'+roomCode;const txt=location.protocol.startsWith('http')?link:roomCode;
   try{navigator.clipboard.writeText(txt);$('copyBtn').textContent='copiado!';setTimeout(()=>$('copyBtn').textContent='copiar link',1500);}catch(e){}};
 (function resumeOptions(){
