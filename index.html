@@ -110,10 +110,12 @@ details ul{padding-left:18px;margin:6px 0}
 #aimCtl .hint2{font-size:12px;font-weight:bold;color:#7a5c3e;text-align:center}
 #dial{position:fixed;left:8px;bottom:8px;z-index:13;width:170px;height:170px;touch-action:none}
 #dial svg{width:100%;height:100%;cursor:pointer;filter:drop-shadow(0 4px 0 #3b2a1a)}
-#dialVal small.dwz{display:block;font-size:11px;line-height:1;margin-top:1px;color:#555;white-space:nowrap}#dialVal small.dwz.hi{color:#b5179e}
-#dialVal{position:absolute;left:34px;bottom:30px;font-weight:900;font-size:24px;color:#3b2a1a;pointer-events:none;text-shadow:0 0 6px #fffaf0}
+#dialVal{position:absolute;left:14%;top:51%;width:50%;display:flex;flex-direction:column;align-items:center;gap:2px;font-weight:900;color:#3b2a1a;pointer-events:none;text-shadow:0 0 6px #fffaf0}
+#dialVal .dv{font-size:24px;line-height:1;font-variant-numeric:tabular-nums;width:2.6em;text-align:center}
+#dialVal .chip{font-size:13px;line-height:1;padding:2px 5px;border-radius:8px;border:2px solid #3b2a1a;background:#fff;white-space:nowrap;text-shadow:none;font-variant-numeric:tabular-nums;min-width:4.4em;text-align:center}
+#dialVal .chip.up{background:#ffd166}#dialVal .chip.dn{background:#d9d9d9}#dialVal .chip.n{opacity:.55}
 #dTicks text{font:bold 10px 'Trebuchet MS',sans-serif;fill:#3b2a1a}
-@media (max-height:520px){#dial{width:130px;height:130px}#dialVal{font-size:19px;left:26px;bottom:22px}}
+@media (max-height:520px){#dial{width:130px;height:130px}#dialVal .dv{font-size:19px}#dialVal .chip{font-size:11px;padding:1px 4px}}
 .tgt{border-left:7px solid var(--c)}
 #flash{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:25;font-size:clamp(28px,7vw,64px);font-weight:900;color:#fff;text-shadow:0 4px 0 #3b2a1a,0 0 20px rgba(0,0,0,.5);pointer-events:none;opacity:0;white-space:nowrap}
 #flash.show{animation:flashA 1.8s ease-out}
@@ -280,7 +282,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>☕ <b>Topo das torres:</b> escolha na tela inicial ou na sala de espera o que vai no lugar do telhado do seu castelo.</li>
         <li>⚡ <b>Rodada múltipla de 5</b> (5, 10, 15...): todo mundo ataca duas vezes.</li>
         <li>🐌 <b>Caracol Envenenado:</b> quem for acertado joga a próxima vez com a mira tremendo.</li>
-        <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b>, explosão maior e <b>+1 gold</b>. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −30%.</li>
+        <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b>, explosão maior e <b>+1 gold</b>. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −25% (dano ×0,75).</li>
         <li>💨 <b>Vento por faixa:</b> na faixa branca o vento age normal; na <b>cinza</b> (menos de 25°) age pela metade (×0,5); na <b>amarela</b> (60°+) age ×1,75. Tiro de cima é forte, mas o vento atrapalha muito mais!</li>
         <li>🕳️ <b>Crateras:</b> cada explosão afunda o chão. Os morros vão sumindo até virar chão reto.</li>
         <li>🔍 <b>Zoom:</b> pinça no celular ou rodinha do mouse no PC para aproximar e afastar a câmera.</li>
@@ -380,7 +382,7 @@ const turnShots=(n,dbl,round)=>Math.min(REVENGE_CAP,revengeShots(n)*(dbl?2:1)*(i
 const REVENGE_MIN_ALIVE=3;
 const HIGH_DESC=60,CRIT_DESC=65,LOW_DESC=25,HIGH_RADIUS=1.3,HIGH_GOLD=1;
 // multiplicador de vento por faixa do transferidor (ângulo de lançamento)
-const WIND_LOW=0.5,WIND_HIGH=1.75;
+const WIND_LOW=0.5,WIND_HIGH=1.75,LOW_DMG=0.75;
 const windZone=pitch=>{const d=Math.round(pitch*180/Math.PI);return d>=HIGH_DESC?WIND_HIGH:d<LOW_DESC?WIND_LOW:1;};
 const revengeOn=players=>players.filter(p=>p.alive).length>=REVENGE_MIN_ALIVE;
 
@@ -461,7 +463,7 @@ function simulate(slot,yaw,pitch,power,wind,key,alive){
     if(e.direct===c)dmg=sh.dmg;
     else{const d=distBox(e.x,e.y,e.z,c);if(d<=PR)dmg=sh.dmg;else if(d<e.rad)dmg=Math.round(sh.dmg*0.75*(1-d/e.rad));}
     const tg=e.tag==='crit'&&e.direct!==c?'high':e.tag;
-    dmg=Math.round(dmg*(tg==='crit'?2:tg==='high'?1.5:tg==='low'?0.7:1));
+    dmg=Math.round(dmg*(tg==='crit'?2:tg==='high'?1.5:tg==='low'?LOW_DMG:1));
     if(dmg>0)hits.push({slot:c,dmg,f:e.f,tag:tg});
   }
   return{paths,explosions,hits,frames:maxF,key,shooter:slot,yaw,texts:[]};
@@ -816,7 +818,7 @@ function hostFire(p,yaw,pitch,power){
     const d=applyDamage(t,dmg);per[k]=d;hitEv(t,f);
     r.texts.push({f,x:cx+rnd(-30,30),y:CH+40,z:cz,txt:`-${d}`,c:k===p.slot?'#ffb4b4':'#ffffff'});
     if(k!==p.slot&&d>0){hitEnemy=true;const tg=byT[k].tag;if(tg==='crit'||tg==='high')highHit=true;
-      if(tg)r.texts.push({f:f+4,x:cx,y:CH+170,z:cz,txt:tg==='crit'?'🎯 CRÍTICO! x2':tg==='high'?'☄️ De cima! +50%':'rasteiro -30%',c:tg==='low'?'#cfcfcf':'#ffd166'});
+      if(tg)r.texts.push({f:f+4,x:cx,y:CH+170,z:cz,txt:tg==='crit'?'🎯 CRÍTICO! x2':tg==='high'?'☄️ De cima! +50%':'rasteiro -25%',c:tg==='low'?'#cfcfcf':'#ffd166'});
       if(t.alive){if(revengeOn(s.players)){t.hitsTaken=(t.hitsTaken||0)+1;r.texts.push({f:f+22,x:cx,y:CH+130,z:cz,txt:`😤 x${t.hitsTaken}`,c:'#ffd166'});}
         if(sh.freeze&&!t.frozen){t.frozen=true;r.events.push({f,type:'freeze',slot:k});r.texts.push({f:f+14,x:cx,y:CH+90,z:cz,txt:'❄️ Congelado!',c:'#bdf0ff'});}
         if(sh.poison){t.poison=true;r.events.push({f:f+12,type:'poison',slot:k});r.texts.push({f:f+18,x:cx,y:CH+70,z:cz,txt:'🐌 Envenenado!',c:'#9ef01a'});}
@@ -2077,8 +2079,9 @@ function dWedge(a0,a1){const[x0,y0]=dPt(a0,DC.r-4),[x1,y1]=dPt(a1,DC.r-4);return
 })();
 function updateDial(){const deg=Math.round(myAim.pitch*180/Math.PI),[x,y]=dPt(deg,DC.r-22);
   $('dNeedle').setAttribute('x2',x);$('dNeedle').setAttribute('y2',y);$('dKnob').setAttribute('cx',x);$('dKnob').setAttribute('cy',y);
-  const wz=deg>=HIGH_DESC?'1,75':deg<LOW_DESC?'0,5':'';
-  $('dialVal').innerHTML=deg+'°'+(deg>=HIGH_DESC?' ☄️':deg<LOW_DESC?' ▭':'')+(wz?`<small class="dwz${deg>=HIGH_DESC?' hi':''}">💨 vento ×${wz}</small>`:'');}
+  const z=deg>=HIGH_DESC?'up':deg<LOW_DESC?'dn':'n',fmt=v=>String(v).replace('.',',');
+  const wm=z==='up'?WIND_HIGH:z==='dn'?WIND_LOW:1,dm=z==='up'?1.5:z==='dn'?LOW_DMG:1;
+  $('dialVal').innerHTML=`<span class="dv">${deg}°</span><span class="chip ${z}">💨 ×${fmt(wm)}</span><span class="chip ${z}">💥 ×${fmt(dm)}</span>`;}
 function setPitchDeg(d){d=Math.max(10,Math.min(80,Math.round(d)));myAim.pitch=d*Math.PI/180;updateDial();sendAim();}
 let dialDrag=false;
 function dialFromEvent(e){const r=$('dialSvg').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*150,y=(e.clientY-r.top)/r.height*150;setPitchDeg(Math.atan2(DC.y-y,x-DC.x)*180/Math.PI);}
