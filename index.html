@@ -154,6 +154,7 @@ details ul{padding-left:18px;margin:6px 0}
 @keyframes baBg{0%{background:rgba(0,0,0,0)}10%{background:rgba(0,0,0,.45)}80%{background:rgba(0,0,0,.35)}100%{background:rgba(0,0,0,0)}}
 @keyframes baIn{0%{transform:scale(.2) rotate(-6deg);opacity:0}12%{transform:scale(1.12) rotate(2deg);opacity:1}20%{transform:scale(1) rotate(0)}85%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:0}}
 @keyframes baPulse{50%{filter:brightness(1.5)}}
+#voiceBox.home{top:calc(max(8px,env(safe-area-inset-top)) + 56px)!important}
 #cfgBtn.home{top:max(8px,env(safe-area-inset-top))!important}
 #cfgPanel{z-index:300;bottom:auto;top:50%;transform:translate(-50%,-50%)}
 #cfgBtn{position:fixed;right:8px;top:168px;z-index:301;font-size:20px;padding:5px 9px;line-height:1}
@@ -1266,7 +1267,7 @@ function updateUI(){
   else if(ph==='tiebreak'){tp.textContent='⚔️ Desempate!';show('turnPill',true);}
   else if(ph==='auctionResult'){tp.textContent='📜 Resultado do leilão';show('turnPill',true);}
   else show('turnPill',false);
-  musicSetTrack(S&&me>=0&&S.phase!=='lobby'?'battle':'menu');renderKick();renderTrain();$('cfgBtn').classList.toggle('home',!(S&&me>=0&&S.phase!=='lobby'));
+  musicSetTrack(S&&me>=0&&S.phase!=='lobby'?'battle':'menu');renderKick();renderTrain();{const home=!(S&&me>=0&&S.phase!=='lobby');$('cfgBtn').classList.toggle('home',home);$('voiceBox').classList.toggle('home',home);}
   show('auction',ph==='auction');if(ph==='auction')renderAuction();
   show('tiePanel',ph==='tiebreak');if(ph==='tiebreak')renderTie();
   show('result',ph==='auctionResult');if(ph==='auctionResult')renderResult();
@@ -1282,7 +1283,7 @@ function updateUI(){
 function renderWaiting(){
   $('roomCode').textContent=roomCode;
   let h='';for(let i=0;i<MAX_PLAYERS;i++){const p=S.players[i];
-    h+=p?`<li><span class="dot" style="background:${p.color}"></span>${(ROOFS[p.roof]||ROOFS.telhado).icon} ${esc(p.name)}${i===0?' 👑':''}${p.bot?' 🤖':''}${i===me?' <small>(você)</small>':''}${p.mic==='on'?' 🎤':''}</li>`:`<li class="empty"><span class="dot"></span>vaga livre</li>`;}
+    h+=p?`<li><span class="dot" style="background:${p.color}"></span>${(ROOFS[p.roof]||ROOFS.telhado).icon} ${esc(p.name)}${i===0?' 👑':''}${p.bot?' 🤖':''}${i===me?' ★':''}${p.mic==='on'?' 🎤':''}</li>`:`<li class="empty"><span class="dot"></span>vaga livre</li>`;}
   $('waitList').innerHTML=h;
   $('waitHint').textContent=S.closing?'🔒 Sala fechada! Começando...':`Mande o link para os amigos. ${S.players.length}/${MAX_PLAYERS} jogadores. ${isHost?'Quando todo mundo entrar, clique em Começar (ou a sala fecha sozinha com 10). Você é o anfitrião: deixe esta aba aberta!':'O jogo começa quando o anfitrião clicar em Começar (ou com 10 jogadores).'}`;
   show('botRow',isHost&&!S.closing);$('btnAddBot').disabled=S.players.length>=MAX_PLAYERS;$('btnRmBot').disabled=!S.players.some(p=>p.bot);
