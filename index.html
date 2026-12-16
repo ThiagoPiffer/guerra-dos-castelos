@@ -183,7 +183,8 @@ details ul{padding-left:18px;margin:6px 0}
 .card{position:relative;width:clamp(86px,25vw,116px);aspect-ratio:5/7;border:3px solid #3b2a1a;border-radius:12px;background:linear-gradient(160deg,#fffdf5,#f2e0bd);
   box-shadow:inset 0 0 0 4px var(--t),inset 0 0 0 6px #fff9,0 4px 0 #3b2a1a;padding:9px 6px 7px;text-align:center;font-size:12.5px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;user-select:none;-webkit-user-select:none}
 .card .tn{position:absolute;top:6px;left:8px;font-size:9px;font-weight:900;color:var(--t);text-transform:uppercase;letter-spacing:.5px}
-.card .art{width:66%;aspect-ratio:1;border-radius:50%;border:3px solid var(--t);background:radial-gradient(circle at 40% 35%,#fff,#f6ead2 70%);display:flex;align-items:center;justify-content:center;margin-top:8px;box-shadow:inset 0 -3px 0 #0001}
+.card .art{width:66%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-top:8px}
+.card .art .ic{filter:drop-shadow(0 3px 2px #0003)}
 .card .nm2{background:var(--t);color:#fff;border-radius:6px;padding:1px 6px;font-size:12px!important;line-height:1.25;text-shadow:0 1px 0 #0006;max-width:100%}
 .card.off{filter:grayscale(1);opacity:.4;pointer-events:none}
 .card .bidBadge{position:absolute;top:-12px;right:-12px;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;font-size:30px;line-height:1;z-index:2}
@@ -194,9 +195,11 @@ details ul{padding-left:18px;margin:6px 0}
 .card.bump{animation:cB .25s ease-out}@keyframes cB{50%{transform:scale(1.06)}}
 .card.nope{animation:cN .3s}@keyframes cN{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .bidrow .left{font-weight:900;font-size:16px}
+.bidrow.one{flex-wrap:nowrap;justify-content:center}.bidrow.one button{white-space:nowrap;padding:8px 10px;font-size:14px}
+.bidrow button.ok{background:#52b788;color:#fff;border-color:#1b4332;box-shadow:0 4px 0 #1b4332}
 .card .ic{font-size:34px;line-height:1}
 .tl{display:flex;flex-direction:column;gap:4px;margin:4px 0}.tl div{display:flex;justify-content:space-between;gap:8px;font-weight:bold;font-size:15px;border-bottom:2px solid #3b2a1a18;padding:3px 2px}
-.card .art .ic{font-size:min(34px,8vw)}
+.card .art .ic{font-size:min(44px,10vw)}
 .card .tn{font-weight:bold;color:var(--t);font-size:12px;text-transform:uppercase}
 .card .nm2{font-weight:bold;font-size:15px}
 .card .st2{font-weight:bold;margin:2px 0}
@@ -1167,7 +1170,8 @@ function updateNetBanner(){
   else if(isHost&&S&&S.phase!=='lobby'&&S.phase!=='gameover'&&S.players.some(p=>!p.connected))showNet('📴 Esperando jogador reconectar...',false);
   else showNet('');
 }
-const nameDot=i=>`<span class="dot" style="background:${S.players[i].color}"></span> ${esc(S.players[i].name)}`;
+const roofIc=p=>(ROOFS[p&&p.roof]||ROOFS.telhado).icon;
+const nameDot=i=>`<span class="dot" style="background:${S.players[i].color}"></span> ${roofIc(S.players[i])} ${esc(S.players[i].name)}`;
 function shotCountTxt(p){return p&&p.shotsTotal>1?` · ${Math.min(p.shotsTotal,p.shotsTotal-p.shotsLeft+1)}/${p.shotsTotal} ${p.why}`:'';}
 
 let kickRendered='';
@@ -1231,7 +1235,7 @@ function renderPlayers(){
     el.className='pr'+(p.alive?'':' dead')+(i===me?' me':'')+(p.connected?'':' off')+(S.phase==='shooting'&&S.current===i?' turn':'')+(el.classList.contains('talk')?' talk':'');
     const st=(p.shield?'🛡️':'')+(p.mirror?'🪞':'')+(p.bat?'⚾':'')+(p.poison||p.poisoned?'🐌':'')+(p.smoke?'🌫️':'')+(p.armor?'🦾':'')+(p.double?'⭐':'')+(p.frozen?'❄️':'')+(p.burn?'🔥':'')+(p.alive&&p.hitsTaken&&revengeOn(S.players)?`😤${p.hitsTaken}`:'')+(p.kicked?'🚫':!p.connected?'📴':'')+(p.away&&p.connected?'💤':'')+(p.mic==='on'?'🎤':p.mic==='muted'?'🔇':'')+(!p.alive?'💀':'')+((S.phase==='auction'||S.phase==='tiebreak')&&p.alive&&!p.hasBid?'⏳':'');
     const pct=Math.max(0,p.hp/MAX_HP*100);
-    const h=`<span class="nm">${esc(p.name)} ${st}</span><span class="hpb"><i class="${pct<35?'low':''}" style="width:${pct}%"></i><b>${S.training?'∞':p.hp}</b></span><span class="ri"><span class="money">🪙${p.money}</span> ${p.shot?SHOTS[p.shot].icon:''}</span>`;
+    const h=`<span class="nm">${(ROOFS[p.roof]||ROOFS.telhado).icon} ${esc(p.name)} ${st}</span><span class="hpb"><i class="${pct<35?'low':''}" style="width:${pct}%"></i><b>${S.training?'∞':p.hp}</b></span><span class="ri"><span class="money">🪙${p.money}</span> ${p.shot?SHOTS[p.shot].icon:''}</span>`;
     if(el._h!==h){el._h=h;el.innerHTML=h;}});
 }
 let bidCard=-1,bidDraft=1,bidCardKey='',bidSentKey='';
@@ -1242,7 +1246,7 @@ function wireStepper(root,id,min,max,onv){
   root.querySelectorAll(`[data-for="${id}"]`).forEach(b=>b.onclick=()=>set(+nm.value+(+b.dataset.st)));
   nm.oninput=()=>{const v=Math.floor(+nm.value);if(v>=min&&v<=max)onv(v);};nm.onchange=()=>set(+nm.value);return set;
 }
-const statusDots=list=>list.map(p=>`<span style="border-left:5px solid ${p.color}">${esc(p.name)} ${p.hasBid?'✅':(p.connected?'⏳':'📴')}</span>`).join('');
+const statusDots=list=>list.map(p=>`<span style="border-left:5px solid ${p.color}">${roofIc(p)} ${esc(p.name)} ${p.hasBid?'✅':(p.connected?'⏳':'📴')}</span>`).join('');
 const markDots=n=>'●'.repeat(n)+'○'.repeat(MARKS_FOR_DOUBLE-n);
 let myBid={key:'',card:-1,amount:0},myTieBid={key:'',amount:0};
 function cardHTML(i,opts){const A=S.auction,k=A.cards[i].shot,it=ITEMS[k],t=TIERS[it.tier],mp=S.players[me];
@@ -1267,7 +1271,7 @@ function renderAuction(){
     else if(mp.frozen)ba.innerHTML=`<div class="bidrow"><b>❄️ Você está congelado: fica fora deste leilão e perde a vez nesta rodada</b></div>`;
     else if(!canBid)ba.innerHTML=`<div class="bidrow"><b>${A.stage===2&&S.auction.cards.some(c=>c.winner===me)?'✅ você já levou um item':sent&&myBid.amount>0?`✅ Lance enviado: 🪙${myBid.amount}`:sent?'✅ Você passou':mp.money<1?'🪙0 → ⚪ Pedrinha':'✅'}</b></div>`;
     else if(myBid.amount===0)ba.innerHTML=`<div class="bidrow"><b class="left">🪙${mp.money}</b><button class="small" id="passBtn">Passar</button></div>`;
-    else ba.innerHTML=`<div class="bidrow"><b class="left">🪙${mp.money-myBid.amount} sobrando</b><button class="small" id="bidUndo">↩️ Retirar moedas</button><button class="primary" id="bidBtn">✅ Confirmar lance</button></div>`;
+    else ba.innerHTML=`<div class="bidrow one"><b class="left">🪙${mp.money-myBid.amount}</b><button class="small" id="bidUndo">↩️ Retirar moedas</button><button class="small ok" id="bidBtn">✅ Confirmar</button></div>`;
     if($('bidUndo'))$('bidUndo').onclick=()=>{myBid.card=-1;myBid.amount=0;act({t:'bid',card:-1,amount:0,hold:true});aucRendered='';renderAuction();};
     if($('bidBtn'))$('bidBtn').onclick=()=>{bidSentKey=ak;act({t:'bid',card:myBid.card,amount:myBid.amount});sfx('coin');updateUI();};
     if($('passBtn'))$('passBtn').onclick=()=>{bidSentKey=ak;act({t:'bid',card:-1,amount:0});updateUI();};
@@ -1286,7 +1290,7 @@ function renderTie(){
     if(myTie){h+=`<div class="cards">${cardHTML(myTie.card,{cls:canRaise&&mp.money>=myTie.min?' pick':'',badge:myTieBid.amount||(tieSent===S.tieKey?'✓':myTie.amount)})}</div>`;}
     if(myTie&&canRaise){
       if(mp.money<myTie.min)h+=`<div class="bidrow"><b>💸 Sem moedas para subir</b><button class="small" id="tieGiveUp">Desistir</button></div>`;
-      else h+=`<div class="bidrow"><b class="left">🪙${mp.money-myTieBid.amount} sobrando</b>${myTieBid.amount?`<button class="small" id="tieUndo">↩️ Retirar moedas</button><button class="primary" id="tieBtn">✅ Confirmar</button>`:''}<button class="small" id="tieGiveUp">Desistir</button></div>`;
+      else h+=`<div class="bidrow one"><b class="left">🪙${mp.money-myTieBid.amount}</b>${myTieBid.amount?`<button class="small" id="tieUndo">↩️ Retirar</button><button class="small ok" id="tieBtn">✅ Confirmar</button>`:''}<button class="small" id="tieGiveUp">Desistir</button></div>`;
     }else h+=`<div class="bidrow"><b>${myTie?'✅':'🍿'}</b></div>`;
     $('tieArea').innerHTML=h;
     const tc=$('tieArea').querySelector('.card.pick');
@@ -2546,7 +2550,7 @@ function loop(now){
   castles.forEach((c,i)=>{const el=labelEls[i];if(!el||!WORLD.castles[i])return;const p=S&&S.phase!=='lobby'&&me>=0?S.players[i]:null;const[cx,cz]=CP(i);
     if(!p||(p.smoke&&p.alive&&i!==me)||Math.hypot(camPos.x-cx,camPos.z-cz)<650||rainHides(camPos.x,camPos.z,cx,cz)){el.style.display='none';return;}const s=toScreen(tmp.set(cx,p.alive?255:90,cz));
     if(!s){el.style.display='none';return;}el.style.display='block';el.style.left=s[0]+'px';el.style.top=s[1]+'px';
-    const html=`${esc(p.name)}${i===me?' ★':''}${p.alive&&p.hitsTaken&&revengeOn(S.players)?` 😤${p.hitsTaken}`:''}${p.connected?'':' 📴'}${p.alive?`<div class="bar"><i style="width:${p.hp/MAX_HP*100}%;background:${p.hp<70?'#e63946':'#52c76b'}"></i></div>`:' 💀'}`;
+    const html=`${(ROOFS[p.roof]||ROOFS.telhado).icon} ${esc(p.name)}${i===me?' ★':''}${p.alive&&p.hitsTaken&&revengeOn(S.players)?` 😤${p.hitsTaken}`:''}${p.connected?'':' 📴'}${p.alive?`<div class="bar"><i style="width:${p.hp/MAX_HP*100}%;background:${p.hp<70?'#e63946':'#52c76b'}"></i></div>`:' 💀'}`;
     if(el._h!==html){el._h=html;el.innerHTML=html;}});
   for(let i=ftexts.length-1;i>=0;i--){const f=ftexts[i];f.life-=dt;f.p.y+=dt*f.vy;if(f.life<=0){f.el.remove();ftexts.splice(i,1);continue;}
     const s=toScreen(f.p);if(!s){f.el.style.display='none';continue;}f.el.style.display='block';f.el.style.left=s[0]+'px';f.el.style.top=s[1]+'px';f.el.style.opacity=Math.min(1,f.life/0.5);}
