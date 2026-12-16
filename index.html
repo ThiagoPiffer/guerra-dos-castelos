@@ -281,6 +281,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>🎯 <b>Sala de treino:</b> treine sozinho contra um alvo com vida infinita. Escolha qualquer tiro (todos com descrição), trave nele, ligue/desligue o vento e teste as defesas no alvo.</li>
         <li>☕ <b>Topo das torres:</b> escolha na tela inicial ou na sala de espera o que vai no lugar do telhado do seu castelo.</li>
         <li>⚡ <b>Rodada múltipla de 5</b> (5, 10, 15...): todo mundo ataca duas vezes.</li>
+        <li>❄️ <b>Congelado:</b> se for congelado antes de jogar, perde a vez nesta rodada. Se já tinha jogado, fica fora do próximo leilão e perde a vez na próxima rodada.</li>
         <li>🐌 <b>Caracol Envenenado:</b> quem for acertado joga a próxima vez com a mira tremendo.</li>
         <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b>, explosão maior e <b>+1 gold</b>. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −25% (dano ×0,75).</li>
         <li>💨 <b>Vento por faixa:</b> na faixa branca o vento age normal; na <b>cinza</b> (menos de 25°) age pela metade (×0,5); na <b>amarela</b> (60°+) age ×1,75. Tiro de cima é forte, mas o vento atrapalha muito mais!</li>
@@ -644,14 +645,15 @@ function startAuction(){
   if(s.round%DEF_EVERY===0){const dk=DEF_KEYS.filter(k=>!DEFENSES[k].min3||s.players.filter(p=>p.alive).length>=3);keys.push(dk[Math.floor(Math.random()*dk.length)]);hlog('🛡️ Rodada com item de defesa no leilão!');}
   s.offers=keys;
   s.auction={cards:keys.map(shot=>({shot,bids:[],winner:-1,price:0,ties:[],burned:false})),stage:1,avail:keys.map((_,i)=>i),res:null};
-  s.ties=[];s.current=-1;
+  s.ties=[];s.current=-1;s.frozenTurn=false;
   s.players.forEach(p=>p.shot=null);
+  s.players.forEach(p=>{if(p.alive&&p.frozen)hlog(`❄️ ${p.name} está congelado: fica fora do leilão e perde a vez nesta rodada`);});
   beginBidding();
 }
 function beginBidding(){
   const s=HS.s;HS.bids={};HS.tieBids={};s.phase='auction';
   s.players.forEach(p=>{
-    const elig=p.alive&&(s.auction.stage===1||!wonThisRound(p));
+    const elig=p.alive&&!p.frozen&&(s.auction.stage===1||!wonThisRound(p));
     p.hasBid=!elig;
     if(elig&&(isGone(p)||p.money<1)){HS.bids[p.slot]={card:-1,amount:0};p.hasBid=true;}});
   setTimer(AUCTION_MS,resolveAuction);hbroadcast();
@@ -761,8 +763,14 @@ function startShooting(){
 function startShotTimer(p){if(HS.s.training){clearTimer();return;}setTimer(SHOT_MS,()=>{hlog(`⏰ ${p.name} demorou demais e perdeu a vez`);p.shot=null;p.shotsLeft=0;nextTurn();});}
 function newShotTurn(p){const s=HS.s;s.phase='shooting';s.current=p.slot;s.shotNo=(s.shotNo||0)+1;
   s.wind={a:+rnd(-Math.PI,Math.PI).toFixed(3),f:s.training&&!s.trainWind?0:randInt(0,10)};startShotTimer(p);hbroadcast();}
+const FROZEN_MS=2800;
+function showFrozenTurn(p){const s=HS.s;
+  s.phase='shooting';s.current=p.slot;s.frozenTurn=true;p.shot=null;p.shotsLeft=0;p.shotsTotal=0;p.hitsTaken=0;p.double=false;
+  s.wind={a:s.wind?s.wind.a:0,f:0};hlog(`❄️ ${p.name} está congelado e perdeu a vez!`);
+  setTimer(FROZEN_MS,()=>{if(!HS||HS.s!==s)return;p.frozen=false;s.frozenTurn=false;hbroadcast();setTimeout(()=>{if(HS&&HS.s===s&&s.phase==='shooting'&&s.current===p.slot)nextTurn();},900);});
+  hbroadcast();}
 function nextTurn(){
-  const s=HS.s;clearTimer();s.animating=false;let p;
+  const s=HS.s;clearTimer();s.animating=false;s.frozenTurn=false;let p;
   s.players.forEach(q=>q.poisoned=false);
   for(;;){
     s.turnIdx++;
@@ -770,7 +778,7 @@ function nextTurn(){
     p=s.players[s.order[s.turnIdx]];
     if(!p||!p.alive||!p.shot)continue;
     if(isGone(p)){hlog(`📴 ${p.name} está fora, vez pulada`);p.shot=null;continue;}
-    if(p.frozen){p.frozen=false;p.shot=null;hlog(`❄️ ${p.name} está congelado e perdeu a vez!`);continue;}
+    if(p.frozen){showFrozenTurn(p);return;}
     break;
   }
   const n=revengeOn(s.players)?(p.hitsTaken||0):0;p.shotsLeft=turnShots(n,p.double,s.round);p.shotsTotal=p.shotsLeft;
@@ -962,6 +970,7 @@ function applyState(s,fromAnim){
   if(prev&&prev.phase==='lobby'&&s.phase!=='lobby'){flash('⚔️ Guerra!');keepAwake();}
   if((!prev||prev.phase!=='auction')&&s.phase==='auction'){sfx('coin');if(isDoubleRound(s.round)&&(!prev||prev.round!==s.round))setTimeout(()=>flash(`⚡ Rodada ${s.round}: ATAQUE DUPLO pra todos!`),400);}
   bidOutcome(prev,s);
+  if(s.frozenTurn&&!(prev&&prev.frozenTurn&&prev.current===s.current)){const fp=s.players[s.current];setTimeout(()=>{flash(s.current===me?'❄️ Você está congelado!':`❄️ ${fp?fp.name:''} congelado!`);sfx('ice');const c=castles[s.current];if(c)c.freezeT=performance.now()/1000;},250);}
   if(s.phase==='tiebreak'&&tieShown!==s.tieKey){tieShown=s.tieKey;showTieFx();}
   const tk=s.phase==='shooting'?`${s.round}:${s.turnIdx}:${s.current}:${s.shotNo}`:'';
   if(tk!==lastTurnKey){lastTurnKey=tk;fired=false;lastInteract=performance.now();remoteAim=null;aiming=null;
@@ -1060,7 +1069,8 @@ function updateUI(){
   const tp=$('turnPill');tp.classList.remove('mine');
   if(ph==='shooting'){
     const cp=S.players[S.current];const sh=cp&&cp.shot?SHOTS[cp.shot]:null;
-    if(S.animating||anim)tp.textContent=`💥 ${cp?cp.name:''} atirou!${shotCountTxt(cp)}`;
+    if(S.frozenTurn)tp.textContent=S.current===me?'❄️ Você está congelado e perdeu a vez!':`❄️ ${cp?cp.name:''} está congelado e perdeu a vez!`;
+    else if(S.animating||anim)tp.textContent=`💥 ${cp?cp.name:''} atirou!${shotCountTxt(cp)}`;
     else if(S.current===me){tp.textContent=`🎯 SUA VEZ!${sh?' · '+sh.icon+' '+sh.name:''}${shotCountTxt(cp)}`;tp.classList.add('mine');}
     else tp.textContent=`⏳ Vez de ${cp?cp.name:'?'}${sh?' · '+sh.icon+' '+sh.name:''}${shotCountTxt(cp)}${cp&&!cp.connected?' (reconectando...)':''}`;
     show('turnPill',true);
@@ -1124,6 +1134,7 @@ function renderAuction(){
     if(canBid)$('aucCards').querySelectorAll('[data-c]').forEach(el=>el.onclick=()=>{bidCard=+el.dataset.c;renderAuction();});
     const ba=$('bidArea');
     if(!mp||!mp.alive)ba.innerHTML=`<div class="bidrow"><b>💀</b></div>`;
+    else if(mp.frozen)ba.innerHTML=`<div class="bidrow"><b>❄️ Você está congelado: fica fora deste leilão e perde a vez nesta rodada</b></div>`;
     else if(!canBid)ba.innerHTML=`<div class="bidrow"><b>${A.stage===2&&S.auction.cards.some(c=>c.winner===me)?'✅ você já levou um item':mp.money<1&&bidSentKey!==ak?'🪙0 → ⚪ Pedrinha':'✅'}</b></div>`;
     else if(bidCard<0)ba.innerHTML=`<div class="bidrow"><b>👆</b><b class="money">🪙${mp.money}</b><button class="small" id="passBtn">Passar</button></div>`;
     else{
@@ -1135,7 +1146,7 @@ function renderAuction(){
     }
     if($('passBtn'))$('passBtn').onclick=()=>{bidSentKey=ak;act({t:'bid',card:-1,amount:0});updateUI();};
   }
-  $('bidStatus').innerHTML=statusDots(S.players.filter(p=>p.alive&&(A.stage===1||!A.cards.some(c=>c.winner===p.slot))));
+  $('bidStatus').innerHTML=statusDots(S.players.filter(p=>p.alive&&!p.frozen&&(A.stage===1||!A.cards.some(c=>c.winner===p.slot))));
 }
 let tieRendered='',tieDraft=0;
 function renderTie(){
@@ -1531,6 +1542,13 @@ function shotFlight(key){
   return{set(vis,dist,prog){const near=Math.max(0.18,Math.min(1,1.25-dist/3500));let v=vis?base*near*(grow?0.35+prog*0.9:1):0.0001;
       master.gain.setTargetAtTime(Math.max(0.0001,v),AC.currentTime,0.06);},
     stop(){const tt=AC.currentTime;master.gain.cancelScheduledValues(tt);master.gain.setTargetAtTime(0.0001,tt,0.05);nodes.forEach(n=>{try{n.stop(tt+0.3);}catch(e){}});setTimeout(()=>{try{master.disconnect();}catch(e){}},600);}};
+}
+function shotSplit(){
+  if(!AC||!NOISE||!SFX_ON)return;const t=AC.currentTime;
+  SB.burst(t,'bandpass',2600,900,2,0.4,0.003,0.12);SB.tone('square',900,500,t,0.05,0.08);
+  [-0.8,0,0.8].forEach((pan,k)=>{const o=AC.createOscillator(),g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null,t1=t+0.02+k*0.035;
+    o.type='sine';o.frequency.setValueAtTime(1500+k*260,t1);o.frequency.exponentialRampToValueAtTime(520+k*120,t1+0.45);
+    SB.env(g,t1,0.01,0.12,0.45);o.connect(g);if(pn){pn.pan.value=pan;g.connect(pn);pn.connect(AC.destination);}else g.connect(AC.destination);o.start(t1);o.stop(t1+0.5);});
 }
 function shotImpact(key,e){
   if(!AC||!NOISE||!SFX_ON)return;sndBufs();const t=AC.currentTime,big=Math.min(1.3,0.55+e.rad/140);
@@ -2030,12 +2048,12 @@ function defaultYaw(i){
   S.players.forEach(p=>{if(p.slot===i||!p.alive||(p.smoke&&i===me))return;const c=CP(p.slot),d=Math.hypot(c[0]-L[0],c[1]-L[1]);if(d<bd){bd=d;best=p.slot;}});
   return best===null?Math.atan2(-L[0],-L[1]):yawTo(i,best);
 }
-function canAim(){return !!(S&&S.phase==='shooting'&&S.current===me&&!anim&&!S.animating&&!fired&&S.players[me]&&S.players[me].shot);}
+function canAim(){return !!(S&&S.phase==='shooting'&&!S.frozenTurn&&S.current===me&&!anim&&!S.animating&&!fired&&S.players[me]&&S.players[me].shot);}
 function maxDrag(){return Math.max(110,Math.min(230,Math.min(innerWidth,innerHeight)*0.3));}
 function poisonJ(){const p=S&&S.players[me];if(!p||!p.poisoned||S.current!==me)return{y:0,p:0,w:0};const t=performance.now()/1000;
   return{y:0.07*Math.sin(t*2.1)+0.035*Math.sin(t*5.3),p:(4*Math.sin(t*1.6)+2*Math.sin(t*4.1))*Math.PI/180,w:0.07*Math.sin(t*2.9)};}
 function currentAim(){
-  if(!S||S.phase!=='shooting'||anim||S.animating||!S.world)return null;const i=S.current;
+  if(!S||S.phase!=='shooting'||S.frozenTurn||anim||S.animating||!S.world)return null;const i=S.current;
   if(i===me){if(myAim.yaw===null)myAim.yaw=defaultYaw(me);const J=poisonJ();
     return{slot:i,base:myAim.yaw+J.y*0.6,yaw:myAim.yaw+(aiming?aiming.off:0)+J.y,pitch:Math.max(0.1,Math.min(1.45,myAim.pitch+J.p)),power:aiming?Math.max(0,Math.min(1,aiming.power*(1+J.w))):0};}
   if(remoteAim&&remoteAim.slot===i&&performance.now()-remoteAim.t<4000)return{slot:i,base:remoteAim.y,yaw:remoteAim.y,pitch:remoteAim.pi,power:performance.now()-remoteAim.t<800?remoteAim.p:0};
@@ -2189,6 +2207,7 @@ function loop(now){
     anim.r.texts.forEach((x,i)=>{if(!anim.ttrig.has(i)&&f>=x.f){anim.ttrig.add(i);addText(x.x,x.y,x.z,x.txt,x.c);}});
     (anim.r.events||[]).forEach((ev,i)=>{if(!anim.etrig.has(i)&&f>=ev.f){anim.etrig.add(i);({freeze:freezeFx,mirror:mirrorFx,shield:shieldFx,clang:clangFx,bat:batFx,hit:()=>hitFx(ev),poison:poisonFx,burn:burnFx})[ev.type]?.(ev.slot);}});
     projs=animProjs(f);const k=anim.r.key;anim.trailTick++;
+    if(k==='tripla'){anim.splits=anim.splits||new Set();for(const pth of anim.r.paths){if(pth.f0>0&&!pth.reflect&&f>=pth.f0&&!anim.splits.has(pth.f0)){anim.splits.add(pth.f0);shotSplit();const a0=pth.pts[0];if(a0)for(let j=0;j<14;j++)part(FX,a0[0],a0[1],a0[2],{vx:rnd(-160,160),vy:rnd(-60,160),vz:rnd(-160,160),g:200,life:rnd(.25,.5),c:j%2?0xffffff:0xffd166,s:rnd(10,20)});}}}
     if(anim.fly){let dmin=1e9;for(const q of projs)dmin=Math.min(dmin,q.pos.distanceTo(camPos));const p0=anim.r.paths[0];anim.fly.set(projs.length>0,dmin,p0?Math.min(1,(f-p0.f0)/Math.max(1,p0.pts.length)):0);}
     for(const p of projs){const{x,y,z}=p.pos;
       if(anim.trailTick%2===0)part(SMOKE,x,y,z,{life:5,c:0xffffff,s:7,a:.8});
@@ -2253,6 +2272,8 @@ function loop(now){
     if(projs.length){const p=projs[0];const h=tmp.set(p.vel.x,0,p.vel.z);if(h.lengthSq()<0.01)h.set(Math.sin(anim.r.yaw),0,Math.cos(anim.r.yaw));h.normalize();
       tp.copy(p.pos).addScaledVector(h,-420*ZOOM).add(new V3(0,170*ZOOM,0));tl.copy(p.pos).addScaledVector(h,150);k=4.5;}
     else if(anim.lastBoom){const h=new V3(Math.sin(anim.r.yaw),0,Math.cos(anim.r.yaw));tl.copy(anim.lastBoom);tp.copy(anim.lastBoom).addScaledVector(h,-620*ZOOM).add(new V3(0,360*ZOOM,0));k=3;}
+  }else if(S&&S.phase==='shooting'&&S.frozenTurn&&S.current>=0&&S.world&&S.world.castles[S.current]){const[cx,cz]=CP(S.current),a=t*0.35;
+    const zr=Math.max(1,ZOOM);tp.set(cx+Math.sin(a)*520*zr,0,cz+Math.cos(a)*520*zr);tp.y=Math.max(620*zr,terrainH(tp.x,tp.z)+260);tl.set(cx,130,cz);k=3;
   }else if(aim){const L=launchPoint(aim.slot),h=new V3(Math.sin(aim.base),0,Math.cos(aim.base));
     const pp=Math.max(0,Math.min(1,aim.power||0));
     tp.set(L.x,L.y,L.z).addScaledVector(h,-360*ZOOM-pp*190).add(new V3(0,190*ZOOM+(ZOOM>1?(ZOOM-1)*140:0)+pp*25,0));tl.set(L.x,L.y-170-pp*60,L.z).addScaledVector(h,1500);k=3.5;}
