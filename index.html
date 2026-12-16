@@ -1061,7 +1061,7 @@ function updateUI(){
   else if(ph==='tiebreak'){tp.textContent='⚔️ Desempate!';show('turnPill',true);}
   else if(ph==='auctionResult'){tp.textContent='📜 Resultado do leilão';show('turnPill',true);}
   else show('turnPill',false);
-  renderKick();renderTrain();$('cfgBtn').classList.toggle('home',!(S&&me>=0&&S.phase!=='lobby'));
+  musicSetTrack(S&&me>=0&&S.phase!=='lobby'?'battle':'menu');renderKick();renderTrain();$('cfgBtn').classList.toggle('home',!(S&&me>=0&&S.phase!=='lobby'));
   show('auction',ph==='auction');if(ph==='auction')renderAuction();
   show('tiePanel',ph==='tiebreak');if(ph==='tiebreak')renderTie();
   show('result',ph==='auctionResult');if(ph==='auctionResult')renderResult();
@@ -1411,20 +1411,49 @@ function musPluck(t,f,vol,dur){const o=AC.createOscillator(),o2=AC.createOscilla
 function musDrum(t,low){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(low?120:180,t);o.frequency.exponentialRampToValueAtTime(low?55:90,t+0.15);
   g.gain.setValueAtTime(low?0.55:0.25,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.22);o.connect(g);g.connect(MUS.gain);o.start(t);o.stop(t+0.25);
   if(!low){const n=AC.createBufferSource();n.buffer=NOISE;const f=AC.createBiquadFilter();f.type='highpass';f.frequency.value=5000;const g3=AC.createGain();g3.gain.setValueAtTime(0.12,t);g3.gain.exponentialRampToValueAtTime(0.0001,t+0.08);n.connect(f);f.connect(g3);g3.connect(MUS.gain);n.start(t,Math.random()*0.5);n.stop(t+0.1);}}
+// ---- trilha de batalha: Ré menor/frígio, mais lenta, trompas graves e tambores de guerra
+const B_MEL=[
+ [62,-1,-1,-1,-1,-1,63,-1, 62,-1,-1,-1,60,-1,58,-1, 57,-1,-1,-1,-1,-1,-1,-1, -1,-1,-1,-1,-1,-1,-1,-1],
+ [65,-1,-1,-1,63,-1,62,-1, 60,-1,-1,-1,62,-1,-1,-1, 58,-1,-1,-1,57,-1,55,-1, 57,-1,-1,-1,-1,-1,-1,-1],
+ [69,-1,-1,-1,70,-1,69,-1, 67,-1,65,-1,63,-1,-1,-1, 62,-1,-1,-1,63,-1,60,-1, 62,-1,-1,-1,-1,-1,-1,-1],
+ [-1,-1,-1,-1,-1,-1,-1,-1, 57,-1,58,-1,60,-1,62,-1, 63,-1,-1,-1,62,-1,-1,-1, 58,-1,57,-1,-1,-1,-1,-1]];
+const B_BASS=[38,38,50,38,38,38,50,39, 38,38,50,38,36,36,48,34, 34,34,46,34,33,33,45,33, 38,38,50,38,38,37,38,-1];
+function musHorn(t,f,vol,dur){const o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),lp=AC.createBiquadFilter();
+  o.type='sawtooth';o2.type='square';o.frequency.value=f;o2.frequency.value=f*0.5;lp.type='lowpass';lp.Q.value=2;
+  lp.frequency.setValueAtTime(f*1.2,t);lp.frequency.linearRampToValueAtTime(f*3.2,t+0.18);lp.frequency.linearRampToValueAtTime(f*2,t+dur);
+  const g2=AC.createGain();g2.gain.value=.35;o.connect(lp);o2.connect(g2);g2.connect(lp);lp.connect(g);g.connect(MUS.gain);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.12);g.gain.setValueAtTime(vol,t+dur*0.7);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t);o2.start(t);o.stop(t+dur+0.05);o2.stop(t+dur+0.05);}
+function musWarDrum(t,v){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(95,t);o.frequency.exponentialRampToValueAtTime(42,t+0.3);
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.42);o.connect(g);g.connect(MUS.gain);o.start(t);o.stop(t+0.45);
+  const n=AC.createBufferSource();n.buffer=NOISE;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=600;const g3=AC.createGain();g3.gain.setValueAtTime(v*0.35,t);g3.gain.exponentialRampToValueAtTime(0.0001,t+0.12);n.connect(f);f.connect(g3);g3.connect(MUS.gain);n.start(t,Math.random()*0.5);n.stop(t+0.14);}
+function musSnare(t,v){const n=AC.createBufferSource();n.buffer=NOISE;const f=AC.createBiquadFilter();f.type='bandpass';f.frequency.value=1800;f.Q.value=.8;const g=AC.createGain();
+  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(0.0001,t+0.09);n.connect(f);f.connect(g);g.connect(MUS.gain);n.start(t,Math.random()*0.5);n.stop(t+0.1);}
+function musDrone(track){try{(MUS.drone||[]).forEach(o=>o.stop(AC.currentTime+0.3));}catch(e){}
+  const notes=track==='battle'?[26,33,38]:[38,45];const dg=AC.createGain(),dl=AC.createBiquadFilter();dl.type='lowpass';dl.frequency.value=track==='battle'?220:320;
+  dg.gain.setValueAtTime(0.0001,AC.currentTime);dg.gain.exponentialRampToValueAtTime(track==='battle'?0.05:0.035,AC.currentTime+1.2);dl.connect(dg);dg.connect(MUS.gain);
+  MUS.drone=notes.map(n=>{const o=AC.createOscillator();o.type='sawtooth';o.frequency.value=NOTE(n);o.connect(dl);o.start();return o;});}
 function musSchedule(){
-  if(!AC||!MUS.gain)return;const E=0.3125/2; // colcheia a ~96 bpm
-  if(AC.state!=='running')return;if(MUS.next<AC.currentTime)MUS.next=AC.currentTime+0.05;
-  while(MUS.next<AC.currentTime+0.35){const t=MUS.next,st=MUS.step%32,ph=PHRASES[MUS.phrase];
-    const n=ph[st];if(n>0)musPluck(t,NOTE(n),0.16,E*2.6);
-    if(st%4===0)musPluck(t,NOTE(BASS[Math.floor(st/4)]),0.13,E*3.8);
-    if(st%8===0)musDrum(t,true);else if(st%8===3||st%8===6)musDrum(t,false);
-    MUS.next+=E;MUS.step++;if(MUS.step%32===0){MUS.phrase=(MUS.phrase+1+Math.floor(Math.random()*3))%PHRASES.length;}}
+  if(!AC||!MUS.gain)return;if(AC.state!=='running')return;
+  if(MUS.want&&MUS.want!==MUS.track&&MUS.step%8===0){MUS.track=MUS.want;MUS.step=0;MUS.phrase=0;musDrone(MUS.track);}
+  const battle=MUS.track==='battle',E=battle?60/80/2:0.3125/2;
+  if(MUS.next<AC.currentTime)MUS.next=AC.currentTime+0.05;
+  while(MUS.next<AC.currentTime+0.35){const t=MUS.next,st=MUS.step%32;
+    if(battle){const n=B_MEL[MUS.phrase][st];if(n>0){let d=1;while(d<8&&B_MEL[MUS.phrase][(st+d)%32]===-1)d++;musHorn(t,NOTE(n-12),0.1,E*d*0.95);}
+      const b=B_BASS[st];if(b>0)musPluck(t,NOTE(b),0.15,E*1.6);
+      if(st%8===0||st%8===3||st%8===6)musWarDrum(t,st%8===0?0.48:0.28);
+      if(st%8===4)musSnare(t,0.12);if(st>=28)musSnare(t,0.05+0.03*(st-28));}
+    else{const n=PHRASES[MUS.phrase][st];if(n>0)musPluck(t,NOTE(n),0.16,E*2.6);
+      if(st%4===0)musPluck(t,NOTE(BASS[Math.floor(st/4)]),0.13,E*3.8);
+      if(st%8===0)musDrum(t,true);else if(st%8===3||st%8===6)musDrum(t,false);}
+    MUS.next+=E;MUS.step++;
+    if(MUS.step%32===0){const L=battle?B_MEL.length:PHRASES.length;MUS.phrase=(MUS.phrase+1+Math.floor(Math.random()*(battle?2:3)))%L;}}
 }
+function musicSetTrack(tr){MUS.want=tr;if(!MUS.track)MUS.track=tr;}
 function musicStart(){if(!MUSIC_ON||!AC||MUS.timer)return;
   if(!MUS.gain){MUS.gain=AC.createGain();MUS.gain.connect(AC.destination);}
-  MUS.gain.gain.cancelScheduledValues(AC.currentTime);MUS.gain.gain.setValueAtTime(0.0001,AC.currentTime);MUS.gain.gain.exponentialRampToValueAtTime(0.32,AC.currentTime+1.5);
-  const d=AC.createOscillator(),d2=AC.createOscillator(),dg=AC.createGain(),dl=AC.createBiquadFilter();d.type=d2.type='sawtooth';d.frequency.value=NOTE(38);d2.frequency.value=NOTE(45);
-  dl.type='lowpass';dl.frequency.value=320;dg.gain.value=0.035;d.connect(dl);d2.connect(dl);dl.connect(dg);dg.connect(MUS.gain);d.start();d2.start();MUS.drone=[d,d2];
+  MUS.gain.gain.cancelScheduledValues(AC.currentTime);MUS.gain.gain.setValueAtTime(0.0001,AC.currentTime);MUS.gain.gain.exponentialRampToValueAtTime(0.24,AC.currentTime+1.5);
+  MUS.track=MUS.want||'menu';MUS.step=0;musDrone(MUS.track);
   MUS.next=AC.currentTime+0.1;MUS.timer=setInterval(musSchedule,100);musSchedule();}
 function musicStop(){if(!MUS.timer)return;clearInterval(MUS.timer);MUS.timer=null;try{MUS.drone.forEach(o=>o.stop());}catch(e){}MUS.drone=null;
   if(MUS.gain){MUS.gain.disconnect();MUS.gain=null;}}
