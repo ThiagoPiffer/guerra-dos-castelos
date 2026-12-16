@@ -453,14 +453,14 @@ const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).
 let WX=null;
 const WX_CHANCE=0.18,WX_TYPES=['chuva','tornado','meteoros'];
 const WX_INFO={chuva:{icon:'🌧️',name:'Tempestade'},tornado:{icon:'🌪️',name:'Tornado'},meteoros:{icon:'☄️',name:'Chuva de meteoros'}};
-const RAIN_W=460,TORN_R=170,TORN_H=2800,TORN_STEPS=150;
+const RAIN_W=460,TORN_R=240,TORN_H=2800,TORN_STEPS=150,TORN_PULL=950,TORN_REACH=1600;
 function wxGen(type,s){const R=s.world.R;
   if(type==='chuva'){const a=Math.random()*Math.PI,off=(Math.random()*2-1)*0.45*R;const dx=Math.cos(a),dz=Math.sin(a),nx=-dz,nz=dx;return{cx:Math.round(nx*off),cz:Math.round(nz*off),dx:+dx.toFixed(4),dz:+dz.toFixed(4),w:RAIN_W,len:Math.round(2*R+4000)};}
   if(type==='tornado'){let best=null,bd=-1;for(let k=0;k<80;k++){const a=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*0.8*R,x=Math.cos(a)*r,z=Math.sin(a)*r;
       const d=Math.min(...s.world.castles.map(([cx,cz])=>Math.hypot(cx-x,cz-z)));if(d>bd){bd=d;best={x:Math.round(x),z:Math.round(z)};}if(d>800)break;}
-    return Object.assign(best,{r:TORN_R,h:TORN_H});}
+    return Object.assign(best,{r:TORN_R,h:TORN_H,reach:TORN_REACH});}
   return{n:Math.max(3,Math.round(2.5*s.players.filter(p=>p.alive).length)),done:false};}
-const wxActive=t=>WX&&WX.stage==='active'&&WX.type===t?WX.data:null;
+const wxActive=t=>{const d=WX&&WX.stage==='active'&&WX.type===t?WX.data:null;if(d&&t==='tornado'&&!d.reach){d.reach=TORN_REACH;d.r=TORN_R;}return d;};
 function simulate(slot,yaw,pitch,power,wind,key,alive){
   const sh=SHOTS[key],L=launchPoint(slot),v=power*VMAX*(sh.speed||1),wm=(sh.windMul??1)*windZone(pitch);
   const ax=wind.f*WIND_K*wm*Math.sin(wind.a),az=wind.f*WIND_K*wm*Math.cos(wind.a),vh=v*Math.cos(pitch);
@@ -471,7 +471,10 @@ function simulate(slot,yaw,pitch,power,wind,key,alive){
     while(step<120*17){
       const pvy=vy;
       if(orb){orb.th+=orb.dth;x=orb.cx+Math.cos(orb.th)*orb.r;z=orb.cz+Math.sin(orb.th)*orb.r;y+=orb.vy*dt;step++;if(--orb.left<=0){x=orb.ex;z=orb.ez;orb=null;}}
-      else{vx+=ax*dt;vz+=az*dt;vy-=G*dt;x+=vx*dt;y+=vy*dt;z+=vz*dt;step++;
+      else{vx+=ax*dt;vz+=az*dt;vy-=G*dt;
+        if(TN&&!pr.tdone&&y<TN.h){const ddx=TN.x-x,ddz=TN.z-z,dd=Math.hypot(ddx,ddz);if(dd<TN.reach&&dd>1){const k=Math.pow(1-dd/TN.reach,1.5),pull=TORN_PULL*k,sw=dd<900?pull*0.7:0;
+          vx+=(ddx/dd*pull-ddz/dd*sw)*dt;vz+=(ddz/dd*pull+ddx/dd*sw)*dt;}}
+        x+=vx*dt;y+=vy*dt;z+=vz*dt;step++;
         // 🌪️ tornado: dá uma volta completa em torno dele e segue (sobe, desce ou paira conforme vinha)
         if(TN&&!pr.tdone&&y<TN.h&&Math.hypot(x-TN.x,z-TN.z)<TN.r){pr.tdone=true;const r0=Math.max(80,Math.hypot(x-TN.x,z-TN.z)),th=Math.atan2(z-TN.z,x-TN.x);
           const sgn=((x-TN.x)*vz-(z-TN.z)*vx)>=0?1:-1;orb={cx:TN.x,cz:TN.z,r:r0,th,dth:sgn*2*Math.PI/TORN_STEPS,left:TORN_STEPS,vy:vy*0.8,ex:x,ez:z};twists.push(pr.f0+pts.length);}}
@@ -837,7 +840,10 @@ function meteorShower(){
 }
 function startShotTimer(p){if(HS.s.training){clearTimer();return;}setTimer(SHOT_MS,()=>{hlog(`⏰ ${p.name} demorou demais e perdeu a vez`);p.shot=null;p.shotsLeft=0;nextTurn();});}
 function newShotTurn(p){const s=HS.s;s.phase='shooting';s.current=p.slot;s.shotNo=(s.shotNo||0)+1;
-  s.wind={a:+rnd(-Math.PI,Math.PI).toFixed(3),f:s.training&&!s.trainWind?0:randInt(0,10)};startShotTimer(p);hbroadcast();}
+  s.wind={a:+rnd(-Math.PI,Math.PI).toFixed(3),f:s.training&&!s.trainWind?0:randInt(0,10)};
+  const tw=s.weather&&s.weather.stage==='active'&&s.weather.type==='tornado'?s.weather.data:null;
+  if(tw){const L=CP(p.slot);s.wind={a:+(Math.atan2(tw.x-L[0],tw.z-L[1])+rnd(-0.12,0.12)).toFixed(3),f:randInt(4,10)};}
+  startShotTimer(p);hbroadcast();}
 const FROZEN_MS=2800;
 function showFrozenTurn(p){const s=HS.s;
   s.phase='shooting';s.current=p.slot;s.frozenTurn=true;p.shot=null;p.shotsLeft=0;p.shotsTotal=0;p.hitsTaken=0;p.double=false;
@@ -2465,7 +2471,8 @@ function loop(now){
   for(const c of clouds){c.position.x+=Math.sin(wind.a)*(4+wind.f*8)*dt+6*dt;c.position.z+=Math.cos(wind.a)*wind.f*8*dt;
     if(c.position.x>CL)c.position.x=-CL;if(c.position.x<-CL)c.position.x=CL;if(c.position.z>CL)c.position.z=-CL;if(c.position.z<-CL)c.position.z=CL;}
   let k=2.2;
-  if(anim&&anim.r.shower){const a=t*0.06,R=WORLD.R;tp.set(Math.sin(a)*(R+700)*Math.max(1,ZOOM*0.8),R*0.75+1600,Math.cos(a)*(R+700)*Math.max(1,ZOOM*0.8));tl.set(0,0,0);k=1.6;}
+  if(anim&&anim.r.shower){const R=WORLD.R;let bx=0,bz=-R;const mi=me>=0&&WORLD.castles[me]?me:(S&&S.players.findIndex(p=>p.alive));if(mi>=0&&WORLD.castles[mi]){[bx,bz]=CP(mi);}
+    const dl=Math.hypot(bx,bz)||1,ux=bx/dl,uz=bz/dl,zf=Math.max(1,ZOOM*0.8);tp.set(bx+ux*1500*zf,0,bz+uz*1500*zf);tp.y=Math.max(900*zf,terrainH(tp.x,tp.z)+500);tl.set(bx-ux*1400,650,bz-uz*1400);k=2;}
   else if(anim){
     if(projs.length){const p=projs[0];const h=tmp.set(p.vel.x,0,p.vel.z);if(h.lengthSq()<0.01)h.set(Math.sin(anim.r.yaw),0,Math.cos(anim.r.yaw));h.normalize();
       tp.copy(p.pos).addScaledVector(h,-420*ZOOM).add(new V3(0,170*ZOOM,0));tl.copy(p.pos).addScaledVector(h,150);k=4.5;}
