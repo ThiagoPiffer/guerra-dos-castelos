@@ -51,7 +51,9 @@ details ul{padding-left:18px;margin:6px 0}
 #hud{position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:10;pointer-events:none;padding-top:max(6px,env(safe-area-inset-top))}
 #centerBox{min-width:124px;background:rgba(59,42,26,.92);color:#fff;border-radius:10px;padding:4px 12px;text-align:center;font-size:12px;font-weight:bold;border:3px solid #3b2a1a}
 #windRow{display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px}
-#windArrow{display:inline-block;width:22px;height:22px;border-radius:50%;background:#ffffff22;line-height:22px;font-size:16px;transition:transform .15s}
+#windArrow{display:inline-flex;width:24px;height:24px;border-radius:50%;background:#ffffff1f;align-items:center;justify-content:center;transition:transform .15s}
+#windRow .wico{flex:none}
+#windFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 #timerTxt{color:#ffd166;font-size:14px;min-height:16px}
 #board{position:fixed;left:6px;top:max(6px,env(safe-area-inset-top));z-index:10;pointer-events:none;display:flex;flex-direction:column;gap:3px;width:min(260px,34vw)}
 .pr{display:grid;grid-template-columns:minmax(0,1fr) 52px auto;align-items:center;gap:5px;background:rgba(255,250,240,.92);border:2px solid #3b2a1a;border-left:8px solid var(--c);border-radius:8px;padding:1px 6px;font-size:12px;font-weight:bold;transition:box-shadow .2s}
@@ -102,6 +104,7 @@ details ul{padding-left:18px;margin:6px 0}
 #voiceBox .on{background:#06d6a0}
 #voiceBox .mut{background:#adb5bd}
 #aimCtl{position:fixed;left:calc(50% + 90px);bottom:8px;transform:translateX(-50%);max-width:calc(100vw - 200px);z-index:12;background:rgba(255,250,240,.9);border:3px solid #3b2a1a;border-radius:14px;padding:5px 8px;display:flex;flex-direction:column;gap:4px;align-items:center;width:min(540px,64vw)}
+#aimCtl .tgtArrow{font-size:22px;padding:6px 16px;line-height:1}
 #tgtRow{display:flex;gap:6px;overflow-x:auto;max-width:100%;padding-bottom:4px;flex-wrap:nowrap}
 #tgtRow button{flex:none}
 #aimCtl .hint2{font-size:12px;font-weight:bold;color:#7a5c3e;text-align:center}
@@ -162,18 +165,19 @@ details ul{padding-left:18px;margin:6px 0}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td,th{padding:5px;border-bottom:2px solid #3b2a1a22;text-align:left;vertical-align:top}
 th{font-size:12px;color:#7a5c3e}
-@media (max-width:760px){#board{width:min(200px,38vw)}.pr{font-size:10.5px;grid-template-columns:minmax(0,1fr) 40px auto;padding:0 4px}.pr .ri{font-size:10px}#mini{width:110px;height:110px}#voiceBox{top:126px}#voiceBox button{font-size:12px;padding:5px 8px}#turnPill{font-size:13px}#myShot .d{display:none}.cards{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}}
+@media (max-width:760px){#aimCtl{width:auto;left:auto;right:10px;transform:none;padding:6px 8px}#aimCtl .hint2{display:none}#aimCtl .row{gap:14px}#aimCtl .tgtArrow{font-size:26px;padding:8px 20px}#hud{left:calc(min(200px,38vw) + 14px);transform:none}#centerBox{min-width:0;padding:3px 7px;font-size:11px}#windRow{font-size:12px;gap:3px}#timerTxt{font-size:12px;min-height:14px}#board{width:min(200px,38vw)}.pr{font-size:10.5px;grid-template-columns:minmax(0,1fr) 40px auto;padding:0 4px}.pr .ri{font-size:10px}#mini{width:110px;height:110px}#voiceBox{top:126px}#voiceBox button{font-size:12px;padding:5px 8px}#turnPill{font-size:13px}#myShot .d{display:none}.cards{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}}
 @media (max-height:520px){.pr{font-size:10px;padding:0 4px;border-width:1px;border-left-width:6px}.pr .hpb{height:10px}.pr .hpb b{font-size:8px;line-height:10px}#board{gap:1px}.card .ic{font-size:22px}.card{padding:3px 5px;font-size:11px}.overlay{max-height:calc(100vh - 60px)}#turnPill{top:62px;font-size:13px}#aimInfo{top:100px}#netBanner{top:136px}#mini{width:96px;height:96px}#voiceBox{top:110px}#aimCtl .hint2{display:none}#aimCtl button.small{padding:3px 8px}#feed div:nth-child(-n+1){display:none}#myShot .d{display:none}}
 </style>
 </head>
 <body>
 <canvas id="cv"></canvas>
+<canvas id="windFx"></canvas>
 <div id="labels"></div>
 <div id="board" class="hidden"></div>
 <div id="hud" class="hidden">
   <div id="centerBox">
     <div id="roundTxt">Rodada 1</div>
-    <div id="windRow">VENTO <b id="windTxt">—</b> <span id="windArrow">⬆</span></div>
+    <div id="windRow"><svg class="wico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#bde0fe" stroke-width="2.2" stroke-linecap="round"><path d="M3 8h10.5a3 3 0 1 0-3-3"/><path d="M3 12.5h15a3 3 0 1 1-3 3"/><path d="M3 17h7"/></svg> <b id="windTxt">—</b> <span id="windArrow"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 1.5 L20 11 L15 10 L15.6 21 Q12 23.2 8.4 21 L9 10 L4 11 Z" fill="#ffd166" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/><path d="M12 4.5 L12 19.5" stroke="#e76f51" stroke-width="1.6" stroke-linecap="round" opacity=".8"/></svg></span></div>
     <div id="timerTxt"></div>
   </div>
 </div>
@@ -199,8 +203,7 @@ th{font-size:12px;color:#7a5c3e}
 <div id="poisonFx" class="hidden"></div>
 
 <div id="aimCtl" class="hidden">
-  <div class="row" style="width:100%;flex-wrap:nowrap"><button class="small" id="rotL">⟲</button><div id="tgtRow" style="flex:1"></div><button class="small" id="rotR">⟳</button></div>
-  <div class="hint2">Escolha o ângulo no transferidor · arraste para trás na tela para dar força · 🔍 pinça/rodinha afasta</div>
+  <div class="row" style="width:100%;flex-wrap:nowrap;align-items:center"><button class="tgtArrow" id="rotL" aria-label="alvo anterior">◀</button><div class="hint2" style="flex:1">◀ ▶ troca o alvo · transferidor = ângulo · arraste para trás = força</div><button class="tgtArrow" id="rotR" aria-label="próximo alvo">▶</button></div>
 </div>
 <div id="dial" class="hidden">
   <svg id="dialSvg" viewBox="0 0 150 150">
@@ -249,7 +252,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b>, explosão maior e <b>+1 gold</b>. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −30%.</li>
         <li>🕳️ <b>Crateras:</b> cada explosão afunda o chão. Os morros vão sumindo até virar chão reto.</li>
         <li>🔍 <b>Zoom:</b> pinça no celular ou rodinha do mouse no PC para aproximar e afastar a câmera.</li>
-        <li><b>Mira:</b> gire para o castelo que quer acertar, escolha o ângulo no <b>transferidor</b> e <b>arraste para trás</b> como um estilingue. A linha pontilhada mostra onde o tiro cai <b>sem vento</b>: só falta compensar o vento! Arrastar para o lado ajusta a direção. O <b>vento</b> muda a cada tiro!</li>
+        <li><b>Mira:</b> use ◀ ▶ para trocar de alvo, escolha o ângulo no <b>transferidor</b> e <b>arraste para trás</b> como um estilingue. A linha pontilhada mostra onde o tiro cai <b>sem vento</b>: só falta compensar o vento! Arrastar para o lado ajusta a direção. O <b>vento</b> muda a cada tiro!</li>
         <li>🎤 <b>Voz:</b> clique em <b>Ligar microfone</b> para conversar. Use fone de ouvido para não dar eco.</li>
         <li>🏰 <b>Salas abertas:</b> as salas aparecem na lista da tela inicial; é só clicar em Entrar. Quando o anfitrião sai, a sala some.</li>
         <li>Caiu a conexão? O jogo tenta reconectar sozinho. Recarregou a página? Use o botão <b>Voltar para a sala</b>. <b>Quem cria a sala</b>: deixe a aba aberta e na frente.</li>
@@ -1011,7 +1014,7 @@ function updateUI(){
   show('tiePanel',ph==='tiebreak');if(ph==='tiebreak')renderTie();
   show('result',ph==='auctionResult');if(ph==='auctionResult')renderResult();
   show('gameover',ph==='gameover');if(ph==='gameover')renderGameOver();
-  const ca=canAim();show('aimCtl',ca);show('dial',ca);show('poisonFx',!!(ca&&S.players[me]&&S.players[me].poisoned));if(ca){renderTargets();updateDial();}
+  const ca=canAim();show('aimCtl',ca);show('dial',ca);show('poisonFx',!!(ca&&S.players[me]&&S.players[me].poisoned));if(ca){updateDial();}
   const mp=S.players[me];
   if(mp&&mp.shot&&ph==='shooting'&&(!ca||wide)){const sh=SHOTS[mp.shot];
     $('myShot').innerHTML=`Seu tiro:<br><b>${sh.icon} ${sh.name}</b> <span style="color:${TIERS[sh.tier].color};font-weight:bold">${TIERS[sh.tier].name}</span>${S.training?`<div class="d" style="display:block">${sh.desc||''}</div>`:''}<div class="d">💥${sh.dmg}${sh.split?'×3':''}${sh.tier>0?' · '+markDots(mp.marks[mp.shot]||0):''}</div>${[mp.shield&&'🛡️ escudo',mp.mirror&&'🪞 espelho',mp.smoke&&'🌫️ fumaça '+mp.smoke,mp.armor&&'🦾 armadura '+mp.armor].filter(Boolean).map(x=>`<div class="d">${x}</div>`).join('')}`;show('myShot',true);}
@@ -1796,9 +1799,9 @@ function updAim(x,y){
   show('aimInfo',true);sendAim();
 }
 // ---- zoom: pinça (celular) e roda do mouse (PC) ----
-let ZOOM=(()=>{try{return Math.min(3.5,Math.max(0.6,+localStorage.getItem('gdc_zoom')||1));}catch(e){return 1;}})();
+let ZOOM=(()=>{try{return Math.min(5,Math.max(0.6,+localStorage.getItem('gdc_zoom')||1));}catch(e){return 1;}})();
 const ptrs=new Map();let pinch=null,hadPinch=false,zoomTipT=null;
-function setZoom(z){ZOOM=Math.min(3.5,Math.max(0.6,z));try{localStorage.setItem('gdc_zoom',ZOOM.toFixed(2));}catch(e){}
+function setZoom(z){ZOOM=Math.min(5,Math.max(0.6,z));try{localStorage.setItem('gdc_zoom',ZOOM.toFixed(2));}catch(e){}
   if(!aiming){$('aimInfo').textContent=`🔍 ${ZOOM<1?'perto':ZOOM>1.05?'longe':'normal'} (${ZOOM.toFixed(1)}x)`;show('aimInfo',true);clearTimeout(zoomTipT);zoomTipT=setTimeout(()=>{if(!aiming)show('aimInfo',false);},900);}}
 cv.addEventListener('wheel',e=>{e.preventDefault();setZoom(ZOOM*Math.exp(e.deltaY*0.0012));},{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
@@ -1833,9 +1836,14 @@ $('dialSvg').addEventListener('pointerdown',e=>{if(!canAim())return;e.preventDef
 $('dialSvg').addEventListener('pointermove',e=>{if(dialDrag)dialFromEvent(e);});
 for(const ev of['pointerup','pointercancel'])$('dialSvg').addEventListener(ev,()=>{dialDrag=false;});
 updateDial();
-for(const[id,dir]of[['rotL',1],['rotR',-1]]){const b=$(id);
-  b.addEventListener('pointerdown',e=>{e.preventDefault();holdRot=dir;});
-  for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{holdRot=0;sendAim(true);});}
+function cycleTarget(dir){
+  if(!canAim())return;const list=S.players.filter(p=>p.alive&&p.slot!==me&&!(p.smoke)).map(p=>({p,y:yawTo(me,p.slot)}));if(!list.length)return;
+  if(myAim.yaw===null)myAim.yaw=defaultYaw(me);const cur=myAim.yaw,TAU=Math.PI*2;
+  // dir=1 -> direita (yaw diminui), dir=-1 -> esquerda (yaw aumenta)
+  let best=null,bd=1e9;for(const o of list){let d=dir>0?(cur-o.y):(o.y-cur);d=((d%TAU)+TAU)%TAU;if(d<0.02)d+=TAU;if(d<bd){bd=d;best=o;}}
+  myAim.yaw=best.y;sendAim(true);sfx('tick');}
+$('rotL').addEventListener('click',e=>{e.preventDefault();cycleTarget(-1);});
+$('rotR').addEventListener('click',e=>{e.preventDefault();cycleTarget(1);});
 addEventListener('keydown',e=>{if(!canAim()||e.target.tagName==='INPUT'&&e.target.type!=='range')return;
   if(e.key==='ArrowLeft'){myAim.yaw+=0.03;sendAim();}else if(e.key==='ArrowRight'){myAim.yaw-=0.03;sendAim();}
   else if(e.key==='ArrowUp'||e.key==='ArrowDown'){setPitchDeg(myAim.pitch*180/Math.PI+(e.key==='ArrowUp'?1:-1));}
@@ -1876,6 +1884,24 @@ function animProjs(f){
       out.push({pos,vel,k});}
     else m.visible=false;});
   return out;
+}
+const WFX=$('windFx'),wctx=WFX.getContext('2d');let wfxOn=false;const streaks=[];
+function drawWindFx(dt){
+  const f=S&&me>=0&&S.phase==='shooting'&&S.wind?S.wind.f:0;
+  const W=innerWidth,H=innerHeight;if(WFX.width!==W||WFX.height!==H){WFX.width=W;WFX.height=H;}
+  if(!f&&!streaks.length){if(wfxOn){wctx.clearRect(0,0,W,H);wfxOn=false;}return;}
+  wfxOn=true;wctx.clearRect(0,0,W,H);
+  const th=camYaw-S.wind.a,dx=Math.sin(th),dy=-Math.cos(th);
+  const want=f?Math.round(4+f*2.2):0,speed=260+f*70;
+  while(streaks.length<want){const along=Math.random();streaks.push({x:Math.random()*W,y:Math.random()*H,len:50+Math.random()*110,life:0,max:0.9+Math.random()*1.4,ph:Math.random()*6.28,w:0.8+Math.random()*1.4});}
+  wctx.lineCap='round';
+  for(let i=streaks.length-1;i>=0;i--){const s2=streaks[i];s2.life+=dt;if(s2.life>s2.max||(!f)){streaks.splice(i,1);continue;}
+    const sp=speed*(0.7+0.3*s2.w);s2.x+=dx*sp*dt;s2.y+=dy*sp*dt;
+    if(s2.x<-200)s2.x+=W+400;if(s2.x>W+200)s2.x-=W+400;if(s2.y<-200)s2.y+=H+400;if(s2.y>H+200)s2.y-=H+400;
+    const u=s2.life/s2.max,al=Math.sin(u*Math.PI)*(0.10+f*0.012);
+    const wob=Math.sin(s2.life*4+s2.ph)*6,nx=-dy*wob,ny=dx*wob;
+    wctx.strokeStyle=`rgba(255,255,255,${al.toFixed(3)})`;wctx.lineWidth=s2.w;
+    wctx.beginPath();wctx.moveTo(s2.x+nx,s2.y+ny);wctx.quadraticCurveTo(s2.x-dx*s2.len*0.5-nx,s2.y-dy*s2.len*0.5-ny,s2.x-dx*s2.len+nx,s2.y-dy*s2.len+ny);wctx.stroke();}
 }
 function loop(now){
   requestAnimationFrame(loop);
@@ -1963,6 +1989,7 @@ function loop(now){
   camera.position.copy(camPos).add(new V3(rnd(-1,1)*shake,rnd(-1,1)*shake,rnd(-1,1)*shake));camera.lookAt(camLook);
   camYaw=Math.atan2(camLook.x-camPos.x,camLook.z-camPos.z);
   sky.position.copy(camera.position);sunDisc.position.copy(camera.position).addScaledVector(SUN_DIR,9500);sunDisc.lookAt(camera.position);
+  drawWindFx(dt);
   if(S&&S.phase==='shooting'&&S.wind.f>0){$('windArrow').style.transform=`rotate(${-(S.wind.a-camYaw)*180/Math.PI}deg)`;$('windArrow').style.visibility='visible';}else $('windArrow').style.visibility='hidden';
   renderer.render(scene,camera);
   castles.forEach((c,i)=>{const el=labelEls[i];if(!el||!WORLD.castles[i])return;const p=S&&S.phase!=='lobby'&&me>=0?S.players[i]:null;const[cx,cz]=CP(i);
