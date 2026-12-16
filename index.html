@@ -260,7 +260,7 @@ th{font-size:12px;color:#7a5c3e}
 <button id="trainBtn" class="hidden">📚 Tiros</button>
 <div id="trainPanel" class="hidden"><div class="panel">
   <div class="ahead"><h2>🎯 Treino</h2><button class="small" id="trainClose">✕</button></div>
-  <div class="trow"><label class="chk"><input type="checkbox" id="trLock" checked> 🔒 travar no mesmo tiro</label><label class="chk"><input type="checkbox" id="trWind" checked> 💨 vento</label></div>
+  <div class="trow"><label class="chk"><input type="checkbox" id="trLock" checked> 🔒 travar no mesmo tiro</label><label class="chk"><input type="checkbox" id="trWind" checked> 💨 vento</label><label class="chk"><input type="checkbox" id="trDbl"> ⚡ ataque duplo</label></div>
   <div id="trShots"></div>
   <div class="trow"><b>📏 Distância do alvo:</b> <input type="range" id="trDist" min="800" max="5500" step="100" value="2500" style="flex:1"> <b id="trDistV">2500</b></div>
   <div class="trow"><label class="chk"><input type="checkbox" id="trHill"> ⛰️ morro no meio</label><button class="small" id="trPlace">📍 Reposicionar castelos</button></div>
@@ -342,6 +342,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>❄️ <b>Congelado:</b> se for congelado antes de jogar, perde a vez nesta rodada. Se já tinha jogado, fica fora do próximo leilão e perde a vez na próxima rodada.</li>
         <li>🤖 <b>Bots:</b> o anfitrião pode adicionar bots na sala de espera para testar ou completar a partida. Eles dão lances e atiram sozinhos (e erram um pouquinho).</li>
         <li>⛈️ <b>Clima raro:</b> às vezes o céu escurece e chega um evento na rodada seguinte (dura uma rodada): 🌧️ <b>Tempestade</b> (uma faixa de chuva que ninguém consegue enxergar através), 🌪️ <b>Tornado</b> (o tiro que passa nele dá uma volta inteira e segue) ou ☄️ <b>Chuva de meteoros</b> (cai 2,5× o número de jogadores; cada meteoro dá o dano do Meteoro).</li>
+        <li>🏹 <b>Chuva de Flechas:</b> no alto do voo vira 10 flechas espalhadas numa área enorme, 3 de dano cada; o vento empurra como no ovo.</li>
         <li>🐌 <b>Caracol Envenenado:</b> quem for acertado joga a próxima vez com a mira tremendo.</li>
         <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b>, explosão maior e <b>+1 gold</b>. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −25% (dano ×0,75).</li>
         <li>💨 <b>Vento por faixa:</b> na faixa branca o vento age normal; na <b>cinza</b> (menos de 25°) age pela metade (×0,5); na <b>amarela</b> (60°+) age ×1,75. Tiro de cima é forte, mas o vento atrapalha muito mais!</li>
@@ -419,6 +420,7 @@ const SHOTS={
   ovo:    {tier:1,name:'Ovo Podre',icon:'🥚',dmg:15,radius:75,windMul:1.5,desc:'Fraco, mas espalha. O vento empurra mais.'},
   bomba:  {tier:2,name:'Bomba',icon:'💣',dmg:32,radius:100,desc:'Explosão grande, pega até de raspão.'},
   gelo:   {tier:2,name:'Cristal de Gelo',icon:'🧊',dmg:18,radius:50,freeze:true,desc:'Congela o castelo: o dono perde o próximo tiro.'},
+  flechas:{tier:2,name:'Chuva de Flechas',icon:'🏹',dmg:3,radius:28,split:true,splitN:10,windMul:1.5,noCrater:true,desc:'No alto do voo vira 10 flechas que cobrem uma área enorme (3 de dano cada). O vento empurra como no ovo.'},
   tripla: {tier:3,name:'Tripla',icon:'🔱',dmg:20,radius:45,split:true,desc:'Se divide em 3 no ponto mais alto do voo.'},
   fogo:   {tier:3,name:'Fogo Grego',icon:'🔥',dmg:26,radius:55,burn:{dmg:10,turns:2},desc:'Incendeia: +10 de dano nas 2 próximas rodadas.'},
   caracol:{tier:2,name:'Caracol Envenenado',icon:'🐌',dmg:16,radius:55,poison:true,desc:'Envenena: na próxima vez do alvo, a mira dele fica tremendo.'},
@@ -524,7 +526,8 @@ function simulate(slot,yaw,pitch,power,wind,key,alive){
       if(!orb&&pr.canSplit&&pvy>0&&vy<=0){
         if(step%2)pts.push([R(x),R(y),R(z)]);
         const f=pr.f0+pts.length-1;
-        for(const k of[-1,0,1]){const th=k*0.16,c=Math.cos(th),s=Math.sin(th);queue.push({x,y,z,vx:vx*c+vz*s,vy,vz:-vx*s+vz*c,f0:f,canSplit:false,tdone:pr.tdone});}
+        const SPL=sh.splitN===10?[[-0.42,0.82],[-0.33,1.18],[-0.24,0.95],[-0.14,1.26],[-0.05,0.86],[0.05,1.12],[0.14,0.9],[0.24,1.22],[0.33,0.8],[0.42,1.06]]:[[-0.16,1],[0,1],[0.16,1]];
+        for(const[th,sp]of SPL){const c=Math.cos(th),s=Math.sin(th);queue.push({x,y,z,vx:(vx*c+vz*s)*sp,vy,vz:(-vx*s+vz*c)*sp,f0:f,canSplit:false,tdone:pr.tdone});}
         end={type:'split'};break;
       }
       let hit=-1;
@@ -957,7 +960,7 @@ function hostFire(p,yaw,pitch,power){
   WX=s.weather||null;
   const r=simulate(p.slot,yaw,pitch,power,s.wind,key,alive);
   // ⚡ rodada múltipla de 5: o mesmo disparo sai duas vezes, um tiro logo atrás do outro
-  if(isDoubleRound(s.round)){const D=26,r2=simulate(p.slot,yaw,pitch,power,s.wind,key,alive);
+  if(isDoubleRound(s.round)||(s.training&&s.trainDouble)){const D=26,r2=simulate(p.slot,yaw,pitch,power,s.wind,key,alive);
     r2.paths.forEach((q,i)=>{q.f0+=D;if(i===0)q.dbl=true;r.paths.push(q);});r2.explosions.forEach(e=>{e.f+=D;r.explosions.push(e);});
     r2.hits.forEach(h=>{h.f+=D;r.hits.push(h);});(r2.twists||[]).forEach(f=>r.twists.push(f+D));r.frames=Math.max(r.frames,r2.frames+D);r.dbl=true;}
   r.events=(r.twists||[]).map(f=>({f,type:'twist',slot:p.slot}));r.craters=[];
@@ -998,7 +1001,7 @@ function hostFire(p,yaw,pitch,power){
   }
   if(hitEnemy){const g=HIT_GOLD+(highHit?HIGH_GOLD:0);p.money+=g;const L=launchPoint(p.slot);r.texts.push({f:Math.min(...Object.values(byT).map(o=>o.f))+8,x:L.x,y:L.y+60,z:L.z,txt:`+🪙${g}`,c:'#ffe066'});}
   const TM=TERRAIN_X3.includes(key)?3:2;
-  for(const e of r.explosions){if(e.reflect||e.mirrored)continue;const c={id:s.world.nc++,x:e.x,z:e.z,r:Math.round(Math.max(70,e.rad*1.25)*(1+0.25*(TM-1))),d:Math.round((24+sh.dmg*1.1)*TM)};
+  for(const e of r.explosions){if(e.reflect||e.mirrored||sh.noCrater)continue;const c={id:s.world.nc++,x:e.x,z:e.z,r:Math.round(Math.max(70,e.rad*1.25)*(1+0.25*(TM-1))),d:Math.round((24+sh.dmg*1.1)*TM)};
     s.world.craters.push(c);r.craters.push(Object.assign({f:e.f},c));}
   WORLD=prevW;
   const parts=Object.keys(per).map(k=>`${+k===p.slot?'o próprio castelo':s.players[k].name} (-${per[k]})`).concat(notes);
@@ -1033,6 +1036,7 @@ function hostTrain(p,m){
   const s=HS.s;if(p.slot!==0)return;
   if(m.shot&&SHOTS[m.shot]&&!s.animating){p.shot=m.shot;s.trainShot=m.shot;hbroadcast();}
   if(typeof m.lock==='boolean'){s.trainLock=m.lock;hbroadcast();}
+  if(typeof m.dbl==='boolean'){s.trainDouble=m.dbl;hbroadcast();}
   if(typeof m.wind==='boolean'&&!s.animating){s.trainWind=m.wind;s.wind={a:+rnd(-Math.PI,Math.PI).toFixed(3),f:m.wind?randInt(0,10):0};hbroadcast();}
   if(m.weather!==undefined&&!s.animating){if(!m.weather){s.weather=null;}else if(WX_INFO[m.weather]){s.weather={type:m.weather,stage:'active',data:wxGen(m.weather,s)};
       if(m.weather==='tornado'){const a=CP(0),b=CP(1),dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz)||1,t=0.4+Math.random()*0.2,off=(Math.random()*2-1)*350;
@@ -1275,7 +1279,7 @@ function updateUI(){
   const ca=canAim();show('aimCtl',ca);show('dial',ca);show('atkBtn',ca);if(!ca&&armed)setArmed(false);show('poisonFx',!!(ca&&S.players[me]&&S.players[me].poisoned));if(ca){updateDial();}
   const mp=S.players[me];
   if(mp&&mp.shot&&ph==='shooting'&&(!ca||wide)){const sh=SHOTS[mp.shot];
-    $('myShot').innerHTML=`Seu tiro:<br><b>${sh.icon} ${sh.name}</b> <span style="color:${TIERS[sh.tier].color};font-weight:bold">${TIERS[sh.tier].name}</span>${S.training?`<div class="d" style="display:block">${sh.desc||''}</div>`:''}<div class="d">💥${sh.dmg}${sh.split?'×3':''}${sh.tier>0?' · '+markDots(mp.marks[mp.shot]||0):''}</div>${[mp.shield&&'🛡️ escudo',mp.mirror&&'🪞 espelho',mp.smoke&&'🌫️ fumaça '+mp.smoke,mp.armor&&'🦾 armadura '+mp.armor].filter(Boolean).map(x=>`<div class="d">${x}</div>`).join('')}`;show('myShot',true);}
+    $('myShot').innerHTML=`Seu tiro:<br><b>${sh.icon} ${sh.name}</b> <span style="color:${TIERS[sh.tier].color};font-weight:bold">${TIERS[sh.tier].name}</span>${S.training?`<div class="d" style="display:block">${sh.desc||''}</div>`:''}<div class="d">💥${sh.dmg}${sh.split?'×'+(sh.splitN||3):''}${sh.tier>0?' · '+markDots(mp.marks[mp.shot]||0):''}</div>${[mp.shield&&'🛡️ escudo',mp.mirror&&'🪞 espelho',mp.smoke&&'🌫️ fumaça '+mp.smoke,mp.armor&&'🦾 armadura '+mp.armor].filter(Boolean).map(x=>`<div class="d">${x}</div>`).join('')}`;show('myShot',true);}
   else show('myShot',false);
   $('feed').innerHTML=ca||ph==='auction'||ph==='tiebreak'||ph==='auctionResult'?'':(S.log||[]).slice(-3).map(l=>`<div>${esc(l)}</div>`).join('');
   updateNetBanner();
@@ -1314,11 +1318,11 @@ const markDots=n=>'●'.repeat(n)+'○'.repeat(MARKS_FOR_DOUBLE-n);
 let myBid={key:'',card:-1,amount:0},myTieBid={key:'',amount:0};
 function itemFx(it){const f=[],fm=v=>String(v).replace('.',',');
   if(!it.def){const w=it.windMul??1;if(w===0)f.push(['wind','💨 imune']);else if(w!==1)f.push(['wind',`💨 vento ×${fm(w)}`]);}
-  if(it.poison)f.push(['fx','☠️ veneno']);if(it.burn)f.push(['fx','🔥 queima']);if(it.freeze)f.push(['fx','❄️ congela']);if(it.split)f.push(['fx','🔱 divide em 3']);if(it.speed&&it.speed>1)f.push(['fx','⚡ rápido']);
+  if(it.poison)f.push(['fx','☠️ veneno']);if(it.burn)f.push(['fx','🔥 queima']);if(it.freeze)f.push(['fx','❄️ congela']);if(it.split)f.push(['fx',it.splitN===10?'🏹 10 flechas':'🔱 divide em 3']);if(it.speed&&it.speed>1)f.push(['fx','⚡ rápido']);
   return f.length?`<div class="fxs">${f.map(([c,t])=>`<span class="${c}">${t}</span>`).join('')}</div>`:'';}
 function cardHTML(i,opts){const A=S.auction,k=A.cards[i].shot,it=ITEMS[k],t=TIERS[it.tier],mp=S.players[me];
   const mk=!it.def&&mp?`<div class="mk" title="${MARKS_FOR_DOUBLE}× o mesmo item = ⭐ ataque duplo">${markDots(mp.marks[k]||0)}</div>`:'<div class="mk">🛡️</div>';
-  return`<div class="card${opts.cls||''}" data-c="${i}" style="--t:${t.color}" title="${esc(it.desc)}"><span class="tn">${t.name}</span><div class="art"><span class="ic">${it.icon}</span></div><div class="nm2">${it.name}</div><div class="st2">${it.def?'defesa':'💥'+it.dmg+(it.split?'×3':'')}</div>${itemFx(it)}${mk}${opts.badge?`<div class="bidBadge"><i class="gc"></i><b>${opts.badge}</b></div>`:''}</div>`;}
+  return`<div class="card${opts.cls||''}" data-c="${i}" style="--t:${t.color}" title="${esc(it.desc)}"><span class="tn">${t.name}</span><div class="art"><span class="ic">${it.icon}</span></div><div class="nm2">${it.name}</div><div class="st2">${it.def?'defesa':'💥'+it.dmg+(it.split?'×'+(it.splitN||3):'')}</div>${itemFx(it)}${mk}${opts.badge?`<div class="bidBadge"><i class="gc"></i><b>${opts.badge}</b></div>`:''}</div>`;}
 function coinJump(el){if(!el)return;const c=document.createElement('i');c.className='gc coinJump';el.appendChild(c);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');setTimeout(()=>c.remove(),550);}
 function renderAuction(){
   const mp=S.players[me],A=S.auction,ak=aucKey();
@@ -1452,10 +1456,10 @@ renderRoofPick();
 $('btnTrain').onclick=()=>{const n=getName();if(!n)return;ensureAudio();startTraining(n);};
 function renderTrain(){
   const on=!!(S&&S.training&&me===0);show('trainBtn',on&&!trainOpen);show('trainPanel',on&&trainOpen);if(!on)return;
-  const cur=S.players[0].shot;const key=cur+'|'+S.trainLock+'|'+S.trainWind+'|'+(S.trainDef||'')+'|'+(S.weather?S.weather.type:'');if(key===trainKey)return;trainKey=key;
+  const cur=S.players[0].shot;const key=cur+'|'+S.trainLock+'|'+S.trainDouble+'|'+S.trainWind+'|'+(S.trainDef||'')+'|'+(S.weather?S.weather.type:'');if(key===trainKey)return;trainKey=key;
   $('trWx').value=S.weather?S.weather.type:'';
-  $('trLock').checked=!!S.trainLock;$('trWind').checked=!!S.trainWind;$('trDef').value=S.trainDef||'';
-  $('trShots').innerHTML=Object.entries(SHOTS).map(([k,sh])=>`<div class="tshot${k===cur?' on':''}" data-s="${k}"><b>${sh.icon} ${sh.name}</b> <span style="color:${TIERS[sh.tier].color};font-weight:bold">${TIERS[sh.tier].name}</span><br><span class="st">💥 ${sh.dmg}${sh.split?' ×3':''} · raio ${sh.radius}${sh.windMul!==undefined&&sh.windMul!==1?` · vento ×${sh.windMul}`:''}</span><br>${sh.desc||''}</div>`).join('');
+  $('trLock').checked=!!S.trainLock;$('trDbl').checked=!!S.trainDouble;$('trWind').checked=!!S.trainWind;$('trDef').value=S.trainDef||'';
+  $('trShots').innerHTML=Object.entries(SHOTS).map(([k,sh])=>`<div class="tshot${k===cur?' on':''}" data-s="${k}"><b>${sh.icon} ${sh.name}</b> <span style="color:${TIERS[sh.tier].color};font-weight:bold">${TIERS[sh.tier].name}</span><br><span class="st">💥 ${sh.dmg}${sh.split?' ×'+(sh.splitN||3):''} · raio ${sh.radius}${sh.windMul!==undefined&&sh.windMul!==1?` · vento ×${sh.windMul}`:''}</span><br>${sh.desc||''}</div>`).join('');
   $('trShots').querySelectorAll('.tshot').forEach(d=>d.onclick=()=>{act({t:'train',shot:d.dataset.s});if(innerWidth<760){trainOpen=false;updateUI();}});
 }
 let trainOpen=true,trainKey='';
@@ -1463,6 +1467,7 @@ $('trainBtn').onclick=()=>{trainOpen=true;trainKey='';updateUI();};
 $('trainClose').onclick=()=>{trainOpen=false;updateUI();};
 $('trLock').onchange=e=>act({t:'train',lock:e.target.checked});
 $('trWind').onchange=e=>act({t:'train',wind:e.target.checked});
+$('trDbl').onchange=e=>act({t:'train',dbl:e.target.checked});
 $('trDef').onchange=e=>act({t:'train',dummyDef:e.target.value});
 $('trWx').onchange=e=>act({t:'train',weather:e.target.value});
 $('trDist').oninput=e=>{$('trDistV').textContent=e.target.value;};
@@ -1750,8 +1755,9 @@ function shotFlight(key){
       master.gain.setTargetAtTime(Math.max(0.0001,v),AC.currentTime,0.06);},
     stop(){const tt=AC.currentTime;master.gain.cancelScheduledValues(tt);master.gain.setTargetAtTime(0.0001,tt,0.05);nodes.forEach(n=>{try{n.stop(tt+0.3);}catch(e){}});setTimeout(()=>{try{master.disconnect();}catch(e){}},600);}};
 }
-function shotSplit(){
+function shotSplit(key){
   if(!AC||!NOISE||!SFX_ON)return;const t=AC.currentTime;
+  if(key==='flechas'){SB.burst(t,'bandpass',3000,1200,2,0.3,0.003,0.1);for(let k=0;k<10;k++){const t1=t+0.02+k*0.025;SB.burst(t1,'bandpass',2200+Math.random()*1800,700,4,0.09,0.005,0.35);}return;}
   SB.burst(t,'bandpass',2600,900,2,0.4,0.003,0.12);SB.tone('square',900,500,t,0.05,0.08);
   [-0.8,0,0.8].forEach((pan,k)=>{const o=AC.createOscillator(),g=AC.createGain(),pn=AC.createStereoPanner?AC.createStereoPanner():null,t1=t+0.02+k*0.035;
     o.type='sine';o.frequency.setValueAtTime(1500+k*260,t1);o.frequency.exponentialRampToValueAtTime(520+k*120,t1+0.45);
@@ -1759,8 +1765,9 @@ function shotSplit(){
 }
 function shotImpact(key,e){
   if(!AC||!NOISE||!SFX_ON)return;sndBufs();const t=AC.currentTime,big=Math.min(1.3,0.55+e.rad/140);
-  if(key!=='pedrinha'&&key!=='pedra'&&key!=='ovo'&&key!=='caracol')sfxBoom(big);
+  if(key!=='pedrinha'&&key!=='pedra'&&key!=='ovo'&&key!=='caracol'&&key!=='flechas')sfxBoom(big);
   switch(key){
+  case 'flechas':SB.tone('square',260,110,t,0.06,0.12);SB.burst(t,'lowpass',1400,300,2,0.12,0.003,0.08);break;
   case 'pedra':case 'pedrinha':SB.tone('sine',720,400,t,0.07,0.35);SB.burst(t,'lowpass',900,120,1,key==='pedra'?0.45:0.3,0.005,0.45);break;
   case 'fogo':SB.burst(t,'lowpass',300,2500,1,0.5,0.06,0.5);SB.burst(t,'bandpass',2500,1800,.8,0.5,0.01,1.4,CRACKLE);break;
   case 'gelo':for(let k=0;k<7;k++){const t1=t+k*0.035+Math.random()*0.02;SB.burst(t1,'highpass',4500+Math.random()*3000,null,2,0.22,0.002,0.06);SB.tone('sine',3200-k*300,1200,t1,0.18,0.06);}
@@ -2281,6 +2288,9 @@ function makeProj(key){
     case 'ovo':{const m=add(new THREE.SphereGeometry(11,10,8),pmat('ovo',{color:0xefe7c8}));m.scale.y=1.3;add(new THREE.SphereGeometry(3,6,4),pmat('ovo2',{color:0x8fbf3a}),6,5,7);break;}
     case 'bomba':add(new THREE.SphereGeometry(15,12,10),pmat('bomba',{color:0x222222,roughness:.4}));add(new THREE.CylinderGeometry(2,2,12,5),pmat('fuse',{color:0x8b6b3a}),0,17,0);add(new THREE.SphereGeometry(4,6,5),pmat('spark',{color:0xffb703,emissive:0xff8800,emissiveIntensity:1}),0,24,0);break;
     case 'gelo':add(new THREE.OctahedronGeometry(15,0),pmat('gelo',{color:0xc8f3ff,emissive:0x3fa7d6,emissiveIntensity:.5,transparent:true,opacity:.9}));break;
+    case 'flechas':{const sh=add(new THREE.CylinderGeometry(1.6,1.6,46,5),pmat('flecha',{color:0x8a5a2b}));sh.rotation.x=Math.PI/2;
+      const tip=add(new THREE.ConeGeometry(4,11,6),pmat('ponta',{color:0x9aa0a6,metalness:.6,roughness:.3}),0,0,27);tip.rotation.x=Math.PI/2;
+      for(const r of[0,Math.PI/2]){const f=add(new THREE.BoxGeometry(9,0.8,10),pmat('pena',{color:0xef476f}),0,0,-19);f.rotation.z=r;}break;}
     case 'tripla':add(new THREE.IcosahedronGeometry(12,0),pmat('tripla',{color:0xb07cff,emissive:0x5a2ca0,emissiveIntensity:.4}));break;
     case 'fogo':add(new THREE.IcosahedronGeometry(13,1),pmat('fogo',{color:0xff7b00,emissive:0xff5500,emissiveIntensity:1}));break;
     case 'meteoro':add(new THREE.DodecahedronGeometry(22,0),pmat('met',{color:0x6b3018,emissive:0xa52a00,emissiveIntensity:.7}));break;
@@ -2477,7 +2487,7 @@ function animProjs(f){
   anim.r.paths.forEach((p,k)=>{const i=Math.floor(f)-p.f0,m=anim.meshes[k];
     if(i>=0&&i<p.pts.length){const a=p.pts[i],b=p.pts[Math.max(0,i-1)],c=p.pts[Math.min(p.pts.length-1,i+1)];
       const pos=new V3(a[0],a[1],a[2]),vel=new V3(c[0]-b[0],c[1]-b[1],c[2]-b[2]);m.visible=true;m.position.copy(pos);
-      if(anim.r.key==='missil'&&vel.lengthSq()>0.01)m.lookAt(tmp.copy(pos).add(vel));else{m.rotation.x+=0.12;m.rotation.y+=0.08;}
+      if((anim.r.key==='missil'||anim.r.key==='flechas')&&vel.lengthSq()>0.01)m.lookAt(tmp.copy(pos).add(vel));else{m.rotation.x+=0.12;m.rotation.y+=0.08;}
       out.push({pos,vel,k});}
     else m.visible=false;});
   return out;
@@ -2534,7 +2544,7 @@ function loop(now){
     (anim.r.events||[]).forEach((ev,i)=>{if(!anim.etrig.has(i)&&f>=ev.f){anim.etrig.add(i);({twist:()=>sfx('twist'),freeze:freezeFx,mirror:mirrorFx,shield:shieldFx,clang:clangFx,bat:batFx,hit:()=>hitFx(ev),poison:poisonFx,burn:burnFx})[ev.type]?.(ev.slot);}});
     projs=animProjs(f);const k=anim.r.key;anim.trailTick++;
     if(anim.r.dbl&&!anim.dblFired){const q=anim.r.paths.find(x=>x.dbl);if(q&&f>=q.f0){anim.dblFired=true;shotLaunch(k);}}
-    if(k==='tripla'){anim.splits=anim.splits||new Set();for(const pth of anim.r.paths){if(pth.f0>0&&!pth.reflect&&!pth.dbl&&f>=pth.f0&&!anim.splits.has(pth.f0)){anim.splits.add(pth.f0);shotSplit();const a0=pth.pts[0];if(a0)for(let j=0;j<14;j++)part(FX,a0[0],a0[1],a0[2],{vx:rnd(-160,160),vy:rnd(-60,160),vz:rnd(-160,160),g:200,life:rnd(.25,.5),c:j%2?0xffffff:0xffd166,s:rnd(10,20)});}}}
+    if(k==='tripla'||k==='flechas'){anim.splits=anim.splits||new Set();for(const pth of anim.r.paths){if(pth.f0>0&&!pth.reflect&&!pth.dbl&&f>=pth.f0&&!anim.splits.has(pth.f0)){anim.splits.add(pth.f0);shotSplit(k);const a0=pth.pts[0];if(a0)for(let j=0;j<14;j++)part(FX,a0[0],a0[1],a0[2],{vx:rnd(-160,160),vy:rnd(-60,160),vz:rnd(-160,160),g:200,life:rnd(.25,.5),c:j%2?0xffffff:0xffd166,s:rnd(10,20)});}}}
     if(anim.fly){let dmin=1e9;for(const q of projs)dmin=Math.min(dmin,q.pos.distanceTo(camPos));const p0=anim.r.paths[0];anim.fly.set(projs.length>0,dmin,p0?Math.min(1,(f-p0.f0)/Math.max(1,p0.pts.length)):0);}
     for(const p of projs){const{x,y,z}=p.pos;
       if(anim.trailTick%2===0)part(SMOKE,x,y,z,{life:5,c:0xffffff,s:7,a:.8});
