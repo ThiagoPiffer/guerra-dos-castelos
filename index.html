@@ -180,7 +180,7 @@ details ul{padding-left:18px;margin:6px 0}
 .aucHint{text-align:center;font-weight:900;font-size:15px;color:#7a4a00;margin-top:2px}
 .gc{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-0.14em;margin:0 .06em;background:radial-gradient(circle at 34% 30%,#fff8c4 0 12%,#ffd84a 30%,#f0b400 62%,#b37700 100%);border:1px solid #8a5a00;box-shadow:inset 0 0 0 .12em #ffe58a80,inset 0 -.08em .1em #7a4a0080;position:relative}
 .gc::after{content:'';position:absolute;inset:22%;border-radius:50%;border:.06em solid #b07800aa}
-.card{position:relative;width:clamp(86px,25vw,116px);aspect-ratio:5/7;border:3px solid #3b2a1a;border-radius:12px;background:linear-gradient(160deg,#fffdf5,#f2e0bd);
+.card{position:relative;width:clamp(90px,26vw,118px);min-height:calc(clamp(90px,26vw,118px)*1.4);border:3px solid #3b2a1a;border-radius:12px;background:linear-gradient(160deg,#fffdf5,#f2e0bd);
   box-shadow:inset 0 0 0 4px var(--t),inset 0 0 0 6px #fff9,0 4px 0 #3b2a1a;padding:9px 6px 7px;text-align:center;font-size:12.5px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;user-select:none;-webkit-user-select:none}
 .card .tn{position:absolute;top:6px;left:8px;font-size:9px;font-weight:900;color:var(--t);text-transform:uppercase;letter-spacing:.5px}
 .card .art{width:66%;aspect-ratio:1;display:flex;align-items:center;justify-content:center;margin-top:8px}
@@ -195,6 +195,10 @@ details ul{padding-left:18px;margin:6px 0}
 .card.bump{animation:cB .25s ease-out}@keyframes cB{50%{transform:scale(1.06)}}
 .card.nope{animation:cN .3s}@keyframes cN{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
 .bidrow .left{font-weight:900;font-size:16px}
+.card .fxs{display:flex;flex-direction:column;gap:2px;align-items:center;margin:1px 0}
+.card .fxs span{font-size:10px;font-weight:900;line-height:1.15;padding:1px 5px;border-radius:7px;white-space:nowrap;border:1px solid #3b2a1a55}
+.card .fxs .wind{background:#d7ecff;color:#1d4e89}.card .fxs .fx{background:#ffe1d6;color:#8a1c00}
+.card .art{margin-top:6px!important}
 .bidrow.one{flex-wrap:nowrap;justify-content:center}.bidrow.one button{white-space:nowrap;padding:8px 10px;font-size:14px}
 .bidrow button.ok{background:#52b788;color:#fff;border-color:#1b4332;box-shadow:0 4px 0 #1b4332}
 .card .ic{font-size:34px;line-height:1}
@@ -1249,9 +1253,13 @@ function wireStepper(root,id,min,max,onv){
 const statusDots=list=>list.map(p=>`<span style="border-left:5px solid ${p.color}">${roofIc(p)} ${esc(p.name)} ${p.hasBid?'✅':(p.connected?'⏳':'📴')}</span>`).join('');
 const markDots=n=>'●'.repeat(n)+'○'.repeat(MARKS_FOR_DOUBLE-n);
 let myBid={key:'',card:-1,amount:0},myTieBid={key:'',amount:0};
+function itemFx(it){const f=[],fm=v=>String(v).replace('.',',');
+  if(!it.def){const w=it.windMul??1;if(w===0)f.push(['wind','💨 imune']);else if(w!==1)f.push(['wind',`💨 vento ×${fm(w)}`]);}
+  if(it.poison)f.push(['fx','☠️ veneno']);if(it.burn)f.push(['fx','🔥 queima']);if(it.freeze)f.push(['fx','❄️ congela']);if(it.split)f.push(['fx','🔱 divide em 3']);if(it.speed&&it.speed>1)f.push(['fx','⚡ rápido']);
+  return f.length?`<div class="fxs">${f.map(([c,t])=>`<span class="${c}">${t}</span>`).join('')}</div>`:'';}
 function cardHTML(i,opts){const A=S.auction,k=A.cards[i].shot,it=ITEMS[k],t=TIERS[it.tier],mp=S.players[me];
   const mk=!it.def&&mp?`<div class="mk" title="${MARKS_FOR_DOUBLE}× o mesmo item = ⭐ ataque duplo">${markDots(mp.marks[k]||0)}</div>`:'<div class="mk">🛡️</div>';
-  return`<div class="card${opts.cls||''}" data-c="${i}" style="--t:${t.color}" title="${esc(it.desc)}"><span class="tn">${t.name}</span><div class="art"><span class="ic">${it.icon}</span></div><div class="nm2">${it.name}</div><div class="st2">${it.def?'defesa':'💥'+it.dmg+(it.split?'×3':'')}</div>${mk}${opts.badge?`<div class="bidBadge"><i class="gc"></i><b>${opts.badge}</b></div>`:''}</div>`;}
+  return`<div class="card${opts.cls||''}" data-c="${i}" style="--t:${t.color}" title="${esc(it.desc)}"><span class="tn">${t.name}</span><div class="art"><span class="ic">${it.icon}</span></div><div class="nm2">${it.name}</div><div class="st2">${it.def?'defesa':'💥'+it.dmg+(it.split?'×3':'')}</div>${itemFx(it)}${mk}${opts.badge?`<div class="bidBadge"><i class="gc"></i><b>${opts.badge}</b></div>`:''}</div>`;}
 function coinJump(el){if(!el)return;const c=document.createElement('i');c.className='gc coinJump';el.appendChild(c);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');setTimeout(()=>c.remove(),550);}
 function renderAuction(){
   const mp=S.players[me],A=S.auction,ak=aucKey();
