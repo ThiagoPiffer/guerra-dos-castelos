@@ -65,7 +65,7 @@ details ul{padding-left:18px;margin:6px 0}
 .pr .ri{white-space:nowrap;font-size:11.5px}
 .pr.turn{background:#fff3b0;box-shadow:0 0 0 2px #fff,0 0 10px 3px var(--c)}
 .pr.dead{opacity:.5;filter:grayscale(1)}
-.pr.off{opacity:.65}
+.pr.off .nm{color:#6b5a48}
 .pr.me .nm{color:#c9184a}
 .pr.talk{box-shadow:0 0 0 2px #06d6a0,0 0 12px 4px #06d6a0}
 .money{color:#2b7a0b}
@@ -176,17 +176,33 @@ details ul{padding-left:18px;margin:6px 0}
 
 .overlay{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:20;width:min(620px,98vw);max-height:calc(100vh - 100px);overflow:auto}
 .overlay .panel{width:100%;padding:12px 14px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px;margin:6px 0}
-.card{border:3px solid #3b2a1a;border-top:8px solid var(--t);border-radius:12px;background:#fff;padding:6px 4px;text-align:center;font-size:12.5px}
-.card .ic{font-size:34px}
+.cards{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0}
+.aucHint{text-align:center;font-weight:900;font-size:15px;color:#7a4a00;margin-top:2px}
+.gc{display:inline-block;width:1em;height:1em;border-radius:50%;vertical-align:-0.14em;margin:0 .06em;background:radial-gradient(circle at 34% 30%,#fff8c4 0 12%,#ffd84a 30%,#f0b400 62%,#b37700 100%);border:1px solid #8a5a00;box-shadow:inset 0 0 0 .12em #ffe58a80,inset 0 -.08em .1em #7a4a0080;position:relative}
+.gc::after{content:'';position:absolute;inset:22%;border-radius:50%;border:.06em solid #b07800aa}
+.card{position:relative;width:clamp(86px,25vw,116px);aspect-ratio:5/7;border:3px solid #3b2a1a;border-radius:12px;background:linear-gradient(160deg,#fffdf5,#f2e0bd);
+  box-shadow:inset 0 0 0 4px var(--t),inset 0 0 0 6px #fff9,0 4px 0 #3b2a1a;padding:9px 6px 7px;text-align:center;font-size:12.5px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;user-select:none;-webkit-user-select:none}
+.card .tn{position:absolute;top:6px;left:8px;font-size:9px;font-weight:900;color:var(--t);text-transform:uppercase;letter-spacing:.5px}
+.card .art{width:66%;aspect-ratio:1;border-radius:50%;border:3px solid var(--t);background:radial-gradient(circle at 40% 35%,#fff,#f6ead2 70%);display:flex;align-items:center;justify-content:center;margin-top:8px;box-shadow:inset 0 -3px 0 #0001}
+.card .nm2{background:var(--t);color:#fff;border-radius:6px;padding:1px 6px;font-size:12px!important;line-height:1.25;text-shadow:0 1px 0 #0006;max-width:100%}
+.card.off{filter:grayscale(1);opacity:.4;pointer-events:none}
+.card .bidBadge{position:absolute;top:-12px;right:-12px;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;font-size:30px;line-height:1;z-index:2}
+.card .bidBadge .gc{font-size:36px;position:absolute;inset:0;margin:0}
+.card .bidBadge b{position:relative;z-index:1;font-size:17px;font-weight:900;color:#5a3500;text-shadow:0 1px 0 #fff8}
+.card .coinJump{position:absolute;left:50%;bottom:-10px;font-size:26px;margin-left:-13px;animation:cJ .5s cubic-bezier(.3,1.6,.6,1) forwards;pointer-events:none;z-index:3}
+@keyframes cJ{0%{transform:translate(0,30px) scale(.6);opacity:0}40%{opacity:1}100%{transform:translate(38px,-150px) scale(.4);opacity:0}}
+.card.bump{animation:cB .25s ease-out}@keyframes cB{50%{transform:scale(1.06)}}
+.card.nope{animation:cN .3s}@keyframes cN{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.bidrow .left{font-weight:900;font-size:16px}
+.card .ic{font-size:34px;line-height:1}
 .tl{display:flex;flex-direction:column;gap:4px;margin:4px 0}.tl div{display:flex;justify-content:space-between;gap:8px;font-weight:bold;font-size:15px;border-bottom:2px solid #3b2a1a18;padding:3px 2px}
-.card .ic{font-size:30px;line-height:1.2}
+.card .art .ic{font-size:min(34px,8vw)}
 .card .tn{font-weight:bold;color:var(--t);font-size:12px;text-transform:uppercase}
 .card .nm2{font-weight:bold;font-size:15px}
 .card .st2{font-weight:bold;margin:2px 0}
 .card.pick{cursor:pointer;transition:transform .12s}
 .card.pick:hover{transform:translateY(-3px)}
-.card.sel{outline:5px solid #ef476f;transform:translateY(-4px);background:#fff0f3}
+.card.sel{outline:4px solid #ef476f;transform:translateY(-4px)}
 .card .yours{font-weight:900;color:#ef476f}
 .card .mk{font-size:13px;letter-spacing:2px;color:#ef476f;font-weight:900;min-height:16px}
 .hint{font-size:13px;margin:0;color:#7a5c3e}
@@ -331,6 +347,7 @@ th{font-size:12px;color:#7a5c3e}
 
 <div id="auction" class="overlay hidden"><div class="panel">
   <div class="ahead"><h2 id="aucTitle">🔨</h2><span class="bigTimer" id="aucTimer"></span></div>
+  <div class="aucHint" id="aucHint">Dê seu lance! Toque numa carta para colocar moedas.</div>
   <div class="cards" id="aucCards"></div>
   <div id="bidArea"></div>
   <div id="bidStatus"></div>
@@ -338,6 +355,7 @@ th{font-size:12px;color:#7a5c3e}
 
 <div id="tiePanel" class="overlay hidden"><div class="panel">
   <div class="ahead"><h2>⚔️ Desempate!</h2><span class="bigTimer" id="tieTimer"></span></div>
+  <div class="aucHint">Empatou! Toque na carta para pôr mais moedas e desempatar.</div>
   <div id="tieArea"></div>
   <div id="tieStatus"></div>
 </div></div>
@@ -602,8 +620,8 @@ function hostOnData(cid,m){
   if(!p){sendTo(cid,{t:'rejoin'});return;}
   switch(m.t){
     case 'start':if(cid==='self'&&s.phase==='lobby'&&!s.closing&&s.players.length>=2){s.closing=true;hlog('🔒 Sala fechada! Começando...');hbroadcast();HS.startTimer=setTimeout(hostStartGame,1500);}break;
-    case 'bid':hostBid(p,m.amount,m.card);break;
-    case 'tiebid':hostTieBid(p,m.amount);break;
+    case 'bid':hostBid(p,m.amount,m.card,!!m.hold);break;
+    case 'tiebid':hostTieBid(p,m.amount,!!m.hold);break;
     case 'fire':hostFire(p,m.yaw,m.pitch,m.power);break;
     case 'aim':if(s.phase==='shooting'&&s.current===p.slot&&!s.animating)
         for(const o of s.players)if(o.slot!==p.slot&&o.connected)sendTo(o.cid,{t:'aim',y:+m.y,pi:+m.pi,p:+m.p,slot:p.slot});break;
@@ -708,11 +726,12 @@ function beginBidding(){
   setTimer(AUCTION_MS,resolveAuction);hbroadcast();
   if(allBid())resolveAuction();
 }
-function hostBid(p,amount,card){
+function hostBid(p,amount,card,hold){
   const s=HS.s;if(s.phase!=='auction'||p.hasBid)return;
   card=Number.isInteger(card)&&s.auction.avail.includes(card)?card:-1;
   amount=Math.floor(Number(amount)||0);
   if(card>=0&&(amount<1||amount>p.money))return;
+  if(hold){if(card<0)delete HS.bids[p.slot];else HS.bids[p.slot]={card,amount};return;}
   HS.bids[p.slot]=card<0?{card:-1,amount:0}:{card,amount};p.hasBid=true;hbroadcast();
   if(allBid())resolveAuction();
 }
@@ -739,11 +758,12 @@ function startTiebreak(){
   if(allBid())setTimer(TIE_ANIM_MS,resolveTiebreak);else setTimer(TIE_MS+TIE_ANIM_MS,resolveTiebreak);
   hbroadcast();
 }
-function hostTieBid(p,amount){
+function hostTieBid(p,amount,hold){
   const s=HS.s;if(s.phase!=='tiebreak'||p.hasBid)return;
   const t=s.ties.find(x=>x.players.includes(p.slot));if(!t)return;
   amount=Math.floor(Number(amount));
   if(amount!==-1&&(!(amount>=t.min)||amount>p.money))return;
+  if(hold){if(amount===-1)delete HS.tieBids[p.slot];else HS.tieBids[p.slot]=amount;return;}
   HS.tieBids[p.slot]=amount;p.hasBid=true;
   if(allBid()){const left=s.timerEnd-Date.now()-TIE_MS;setTimer(Math.max(400,left),resolveTiebreak);}
   hbroadcast();
@@ -1132,6 +1152,12 @@ function bidOutcome(prev,s){
     if(tt){bidToast(false,`😞 Você perdeu o lance`,`${tt.players.map(i=>esc(s.players[i].name)).join(' e ')} deram mais no ${it.icon} ${it.name}`);return;}
   }
 }
+const COIN_RX=/🪙/;
+function coinifyNode(root){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.includes('🪙')?1:2});const L=[];while(w.nextNode())L.push(w.currentNode);
+  for(const n of L){const parts=n.nodeValue.split('🪙'),f=document.createDocumentFragment();parts.forEach((t,i)=>{if(i){const c=document.createElement('i');c.className='gc';f.appendChild(c);}if(t)f.appendChild(document.createTextNode(t));});n.parentNode.replaceChild(f,n);}}
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='characterData'){if(COIN_RX.test(m.target.nodeValue||'')&&m.target.parentNode)coinifyNode(m.target.parentNode);}else for(const n of m.addedNodes){if(n.nodeType===3){if(COIN_RX.test(n.nodeValue)&&n.parentNode)coinifyNode(n.parentNode);}else if(n.nodeType===1&&COIN_RX.test(n.textContent))coinifyNode(n);}}})
+  .observe(document.body,{childList:true,subtree:true,characterData:true});
+coinifyNode(document.body);
 function flash(t){const f=$('flash');f.textContent=t;f.classList.remove('show');void f.offsetWidth;f.classList.add('show');}
 function show(id,on){$(id).classList.toggle('hidden',!on);}
 function showNet(t,bad){const b=$('netBanner');b.textContent=t;b.classList.toggle('bad',!!bad);show('netBanner',!!t);}
@@ -1218,29 +1244,32 @@ function wireStepper(root,id,min,max,onv){
 }
 const statusDots=list=>list.map(p=>`<span style="border-left:5px solid ${p.color}">${esc(p.name)} ${p.hasBid?'✅':(p.connected?'⏳':'📴')}</span>`).join('');
 const markDots=n=>'●'.repeat(n)+'○'.repeat(MARKS_FOR_DOUBLE-n);
+let myBid={key:'',card:-1,amount:0},myTieBid={key:'',amount:0};
+function cardHTML(i,opts){const A=S.auction,k=A.cards[i].shot,it=ITEMS[k],t=TIERS[it.tier],mp=S.players[me];
+  const mk=!it.def&&mp?`<div class="mk" title="${MARKS_FOR_DOUBLE}× o mesmo item = ⭐ ataque duplo">${markDots(mp.marks[k]||0)}</div>`:'<div class="mk">🛡️</div>';
+  return`<div class="card${opts.cls||''}" data-c="${i}" style="--t:${t.color}" title="${esc(it.desc)}"><span class="tn">${t.name}</span><div class="art"><span class="ic">${it.icon}</span></div><div class="nm2">${it.name}</div><div class="st2">${it.def?'defesa':'💥'+it.dmg+(it.split?'×3':'')}</div>${mk}${opts.badge?`<div class="bidBadge"><i class="gc"></i><b>${opts.badge}</b></div>`:''}</div>`;}
+function coinJump(el){if(!el)return;const c=document.createElement('i');c.className='gc coinJump';el.appendChild(c);el.classList.remove('bump');void el.offsetWidth;el.classList.add('bump');setTimeout(()=>c.remove(),550);}
 function renderAuction(){
   const mp=S.players[me],A=S.auction,ak=aucKey();
-  if(bidCardKey!==ak){bidCardKey=ak;bidCard=-1;bidDraft=1;}
-  const canBid=mp&&!mp.hasBid&&bidSentKey!==ak;
+  if(myBid.key!==ak)myBid={key:ak,card:-1,amount:0};
+  const sent=bidSentKey===ak,canBid=mp&&mp.alive&&!mp.frozen&&!mp.hasBid&&!sent;
   $('aucTitle').textContent=A.stage===2?`🔁 Repescagem`:`🔨 Rodada ${S.round}`;
-  const key=ak+'|'+A.avail.join(',')+'|'+canBid+'|'+bidCard+'|'+(mp&&mp.money)+'|'+(mp&&mp.alive)+'|'+JSON.stringify(mp&&mp.marks);
+  show('aucHint',!!canBid&&mp.money>0);
+  const key=ak+'|'+A.avail.join(',')+'|'+canBid+'|'+myBid.card+'|'+myBid.amount+'|'+(mp&&mp.money)+'|'+(mp&&mp.alive)+'|'+JSON.stringify(mp&&mp.marks)+'|'+sent;
   if(key!==aucRendered){aucRendered=key;
-    $('aucCards').innerHTML=A.avail.map(i=>{const k=A.cards[i].shot,it=ITEMS[k],t=TIERS[it.tier];
-      const mk=!it.def&&mp?`<div class="mk" title="${MARKS_FOR_DOUBLE}× o mesmo item = ⭐ ataque duplo">${markDots(mp.marks[k]||0)}</div>`:'<div class="mk">🛡</div>';
-      return`<div class="card${canBid?' pick':''}${i===bidCard?' sel':''}" data-c="${i}" style="--t:${t.color}" title="${esc(it.desc)}"><div class="ic">${it.icon}</div><div class="nm2">${it.name}</div><div class="st2">${it.def?'defesa':'💥'+it.dmg+(it.split?'×3':'')}</div>${mk}</div>`;}).join('');
-    if(canBid)$('aucCards').querySelectorAll('[data-c]').forEach(el=>el.onclick=()=>{bidCard=+el.dataset.c;renderAuction();});
+    $('aucCards').innerHTML=A.avail.map(i=>cardHTML(i,{cls:(canBid&&mp.money>0?' pick':'')+(i===myBid.card?' sel':'')+(myBid.amount>0&&i!==myBid.card?' off':''),badge:i===myBid.card?myBid.amount:0})).join('');
+    if(canBid)$('aucCards').querySelectorAll('[data-c]').forEach(el=>el.onclick=()=>{const c=+el.dataset.c;
+      if(myBid.amount>0&&c!==myBid.card)return;
+      if(myBid.amount>=mp.money){el.classList.remove('nope');void el.offsetWidth;el.classList.add('nope');sfx('sad');return;}
+      myBid.card=c;myBid.amount++;act({t:'bid',card:c,amount:myBid.amount,hold:true});sfx('coin');aucRendered='';renderAuction();coinJump($('aucCards').querySelector(`[data-c="${c}"]`));});
     const ba=$('bidArea');
     if(!mp||!mp.alive)ba.innerHTML=`<div class="bidrow"><b>💀</b></div>`;
     else if(mp.frozen)ba.innerHTML=`<div class="bidrow"><b>❄️ Você está congelado: fica fora deste leilão e perde a vez nesta rodada</b></div>`;
-    else if(!canBid)ba.innerHTML=`<div class="bidrow"><b>${A.stage===2&&S.auction.cards.some(c=>c.winner===me)?'✅ você já levou um item':mp.money<1&&bidSentKey!==ak?'🪙0 → ⚪ Pedrinha':'✅'}</b></div>`;
-    else if(bidCard<0)ba.innerHTML=`<div class="bidrow"><b>👆</b><b class="money">🪙${mp.money}</b><button class="small" id="passBtn">Passar</button></div>`;
-    else{
-      bidDraft=Math.max(1,Math.min(bidDraft,mp.money));
-      ba.innerHTML=`<div class="bidrow">${stepperHTML('bidNum',1,mp.money,bidDraft)}<button class="small" id="bidAll">Tudo</button><button class="primary" id="bidBtn">Dar lance</button><button class="small" id="passBtn">Passar</button><b class="money">🪙${mp.money}</b></div>`;
-      const set=wireStepper(ba,'bidNum',1,mp.money,v=>{bidDraft=v;});
-      $('bidAll').onclick=()=>set(mp.money);
-      $('bidBtn').onclick=()=>{bidSentKey=ak;act({t:'bid',card:bidCard,amount:bidDraft});sfx('coin');updateUI();};
-    }
+    else if(!canBid)ba.innerHTML=`<div class="bidrow"><b>${A.stage===2&&S.auction.cards.some(c=>c.winner===me)?'✅ você já levou um item':sent&&myBid.amount>0?`✅ Lance enviado: 🪙${myBid.amount}`:sent?'✅ Você passou':mp.money<1?'🪙0 → ⚪ Pedrinha':'✅'}</b></div>`;
+    else if(myBid.amount===0)ba.innerHTML=`<div class="bidrow"><b class="left">🪙${mp.money}</b><button class="small" id="passBtn">Passar</button></div>`;
+    else ba.innerHTML=`<div class="bidrow"><b class="left">🪙${mp.money-myBid.amount} sobrando</b><button class="small" id="bidUndo">↩️ Retirar moedas</button><button class="primary" id="bidBtn">✅ Confirmar lance</button></div>`;
+    if($('bidUndo'))$('bidUndo').onclick=()=>{myBid.card=-1;myBid.amount=0;act({t:'bid',card:-1,amount:0,hold:true});aucRendered='';renderAuction();};
+    if($('bidBtn'))$('bidBtn').onclick=()=>{bidSentKey=ak;act({t:'bid',card:myBid.card,amount:myBid.amount});sfx('coin');updateUI();};
     if($('passBtn'))$('passBtn').onclick=()=>{bidSentKey=ak;act({t:'bid',card:-1,amount:0});updateUI();};
   }
   $('bidStatus').innerHTML=statusDots(S.players.filter(p=>p.alive&&!p.frozen&&(A.stage===1||!A.cards.some(c=>c.winner===p.slot))));
@@ -1248,20 +1277,24 @@ function renderAuction(){
 let tieRendered='',tieDraft=0;
 function renderTie(){
   const mp=S.players[me];const myTie=S.ties.find(t=>t.players.includes(me));
+  if(myTieBid.key!==S.tieKey)myTieBid={key:S.tieKey,amount:0};
   const canRaise=myTie&&mp&&!mp.hasBid&&tieSent!==S.tieKey;
-  const key=S.tieKey+'|'+canRaise+'|'+(mp&&mp.money)+'|'+S.ties.length;
+  const key=S.tieKey+'|'+canRaise+'|'+(mp&&mp.money)+'|'+S.ties.length+'|'+myTieBid.amount;
   if(key!==tieRendered){tieRendered=key;
     let h=S.ties.map(t=>{const it=ITEMS[S.auction.cards[t.card].shot];
       return`<div class="tiebox"><b>${it.icon} ${it.name}</b> · ${t.players.map(i=>nameDot(i)).join(' × ')} · <b class="money">🪙${t.amount}</b> → mín <b class="money">🪙${t.min}</b></div>`;}).join('');
+    if(myTie){h+=`<div class="cards">${cardHTML(myTie.card,{cls:canRaise&&mp.money>=myTie.min?' pick':'',badge:myTieBid.amount||(tieSent===S.tieKey?'✓':myTie.amount)})}</div>`;}
     if(myTie&&canRaise){
-      if(mp.money<myTie.min)h+=`<div class="bidrow"><b>💸</b></div>`;
-      else{tieDraft=myTie.min;h+=`<div class="bidrow">${stepperHTML('tieNum',myTie.min,mp.money,myTie.min)}<button class="small" id="tieAll">Tudo</button><button class="primary" id="tieBtn">Subir</button><button class="small" id="tieGiveUp">Desistir</button><b class="money">🪙${mp.money}</b></div>`;}
+      if(mp.money<myTie.min)h+=`<div class="bidrow"><b>💸 Sem moedas para subir</b><button class="small" id="tieGiveUp">Desistir</button></div>`;
+      else h+=`<div class="bidrow"><b class="left">🪙${mp.money-myTieBid.amount} sobrando</b>${myTieBid.amount?`<button class="small" id="tieUndo">↩️ Retirar moedas</button><button class="primary" id="tieBtn">✅ Confirmar</button>`:''}<button class="small" id="tieGiveUp">Desistir</button></div>`;
     }else h+=`<div class="bidrow"><b>${myTie?'✅':'🍿'}</b></div>`;
     $('tieArea').innerHTML=h;
-    if($('tieBtn')){const set=wireStepper($('tieArea'),'tieNum',myTie.min,mp.money,v=>tieDraft=v);
-      $('tieAll').onclick=()=>set(mp.money);
-      $('tieBtn').onclick=()=>{tieSent=S.tieKey;act({t:'tiebid',amount:tieDraft});sfx('coin');updateUI();};
-      $('tieGiveUp').onclick=()=>{tieSent=S.tieKey;act({t:'tiebid',amount:-1});updateUI();};}
+    const tc=$('tieArea').querySelector('.card.pick');
+    if(tc&&canRaise)tc.onclick=()=>{const nx=myTieBid.amount?myTieBid.amount+1:myTie.min;if(nx>mp.money){tc.classList.remove('nope');void tc.offsetWidth;tc.classList.add('nope');sfx('sad');return;}
+      myTieBid.amount=nx;act({t:'tiebid',amount:nx,hold:true});sfx('coin');tieRendered='';renderTie();coinJump($('tieArea').querySelector('.card'));};
+    if($('tieUndo'))$('tieUndo').onclick=()=>{myTieBid.amount=0;act({t:'tiebid',amount:-1,hold:true});tieRendered='';renderTie();};
+    if($('tieBtn'))$('tieBtn').onclick=()=>{tieSent=S.tieKey;act({t:'tiebid',amount:myTieBid.amount});sfx('coin');updateUI();};
+    if($('tieGiveUp'))$('tieGiveUp').onclick=()=>{tieSent=S.tieKey;act({t:'tiebid',amount:-1});updateUI();};
   }
   $('tieStatus').innerHTML=statusDots([...new Set(S.ties.flatMap(t=>t.players))].map(i=>S.players[i]));
 }
