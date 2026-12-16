@@ -124,6 +124,11 @@ details ul{padding-left:18px;margin:6px 0}
 @keyframes tieShake{from{transform:translate(-4px,2px) rotate(-2deg)}to{transform:translate(4px,-2px) rotate(2deg)}}
 @keyframes tiePop{0%{transform:scale(.2);opacity:0}70%{transform:scale(1.15);opacity:1}100%{transform:scale(1)}}
 @keyframes clash{from{letter-spacing:40px}to{letter-spacing:-6px}}
+#swipeHint{position:fixed;left:50%;top:42%;width:90px;height:220px;transform:translate(-50%,-50%);z-index:13;pointer-events:none}
+#swipeHint .finger{position:absolute;left:50%;top:0;font-size:64px;line-height:1;transform:translateX(-35%);filter:drop-shadow(0 4px 4px rgba(0,0,0,.45));animation:swf 1.6s ease-in-out infinite}
+#swipeHint .trail{position:absolute;left:50%;top:20px;width:10px;margin-left:-5px;border-radius:6px;background:linear-gradient(rgba(255,255,255,.75),rgba(255,255,255,0));animation:swt 1.6s ease-in-out infinite}
+@keyframes swf{0%{top:0;opacity:0;transform:translateX(-35%) scale(1.15)}15%{opacity:1;transform:translateX(-35%) scale(1)}70%{top:130px;opacity:1}85%,100%{top:140px;opacity:0}}
+@keyframes swt{0%,15%{height:0;opacity:0}20%{opacity:1}70%{height:130px;opacity:.9}100%{height:130px;opacity:0}}
 #poisonFx{position:fixed;inset:0;z-index:4;pointer-events:none;background:radial-gradient(ellipse at center,rgba(120,220,40,0) 45%,rgba(90,200,30,.45) 100%);animation:pz 1.2s ease-in-out infinite alternate}
 @keyframes pz{from{opacity:.55}to{opacity:1}}
 #labels{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
@@ -201,9 +206,10 @@ th{font-size:12px;color:#7a5c3e}
 <div id="voiceBox" class="hidden"></div>
 <div id="tieFx" class="hidden"></div>
 <div id="poisonFx" class="hidden"></div>
+<div id="swipeHint" class="hidden"><div class="trail"></div><div class="finger">👆</div></div>
 
 <div id="aimCtl" class="hidden">
-  <div class="row" style="width:100%;flex-wrap:nowrap;align-items:center"><button class="tgtArrow" id="rotL" aria-label="alvo anterior">◀</button><div class="hint2" style="flex:1">◀ ▶ troca o alvo · transferidor = ângulo · arraste para trás = força</div><button class="tgtArrow" id="rotR" aria-label="próximo alvo">▶</button></div>
+  <div class="row" style="width:100%;flex-wrap:nowrap;align-items:center"><button class="tgtArrow" id="rotL" aria-label="alvo anterior">◀</button><div style="width:18px"></div><button class="tgtArrow" id="rotR" aria-label="próximo alvo">▶</button></div>
 </div>
 <div id="dial" class="hidden">
   <svg id="dialSvg" viewBox="0 0 150 150">
@@ -924,7 +930,7 @@ function applyState(s,fromAnim){
   if((!prev||prev.phase!=='auction')&&s.phase==='auction'){sfx('coin');if(isDoubleRound(s.round)&&(!prev||prev.round!==s.round))setTimeout(()=>flash(`⚡ Rodada ${s.round}: ATAQUE DUPLO pra todos!`),400);}
   if(s.phase==='tiebreak'&&tieShown!==s.tieKey){tieShown=s.tieKey;showTieFx();}
   const tk=s.phase==='shooting'?`${s.round}:${s.turnIdx}:${s.current}:${s.shotNo}`:'';
-  if(tk!==lastTurnKey){lastTurnKey=tk;fired=false;remoteAim=null;aiming=null;
+  if(tk!==lastTurnKey){lastTurnKey=tk;fired=false;lastInteract=performance.now();remoteAim=null;aiming=null;
     const cp=tk?s.players[s.current]:null;
     if(cp&&cp.shotsTotal>1&&cp.shotsLeft===cp.shotsTotal){flash(`${cp.why} ${s.current===me?'':cp.name+': '}${cp.shotsTotal} ataques!`);if(s.current===me)sfx('tick');}
     else if(tk&&s.current===me&&cp&&cp.poisoned&&cp.shotsLeft===cp.shotsTotal){flash('🐌 Envenenado! A mira treme');sfx('tick');}
@@ -1903,6 +1909,8 @@ function drawWindFx(dt){
     wctx.strokeStyle=`rgba(255,255,255,${al.toFixed(3)})`;wctx.lineWidth=s2.w;
     wctx.beginPath();wctx.moveTo(s2.x+nx,s2.y+ny);wctx.quadraticCurveTo(s2.x-dx*s2.len*0.5-nx,s2.y-dy*s2.len*0.5-ny,s2.x-dx*s2.len+nx,s2.y-dy*s2.len+ny);wctx.stroke();}
 }
+let lastInteract=performance.now(),swipeShown=false;
+for(const ev of['pointerdown','wheel','keydown'])addEventListener(ev,()=>{lastInteract=performance.now();},{passive:true,capture:true});
 function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(0.05,(now-lastT)/1000),t=now/1000;lastT=now;
@@ -1990,6 +1998,7 @@ function loop(now){
   camYaw=Math.atan2(camLook.x-camPos.x,camLook.z-camPos.z);
   sky.position.copy(camera.position);sunDisc.position.copy(camera.position).addScaledVector(SUN_DIR,9500);sunDisc.lookAt(camera.position);
   drawWindFx(dt);
+  {const want=canAim()&&!aiming&&now-lastInteract>5000;if(want!==swipeShown){swipeShown=want;show('swipeHint',want);}}
   if(S&&S.phase==='shooting'&&S.wind.f>0){$('windArrow').style.transform=`rotate(${-(S.wind.a-camYaw)*180/Math.PI}deg)`;$('windArrow').style.visibility='visible';}else $('windArrow').style.visibility='hidden';
   renderer.render(scene,camera);
   castles.forEach((c,i)=>{const el=labelEls[i];if(!el||!WORLD.castles[i])return;const p=S&&S.phase!=='lobby'&&me>=0?S.players[i]:null;const[cx,cz]=CP(i);
