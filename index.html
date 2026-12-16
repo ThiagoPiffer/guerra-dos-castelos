@@ -337,7 +337,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>📴 <b>Jogador caiu:</b> quem está na sala pode votar para expulsar. Se todos votarem sim, ele sai e o castelo dele cai.</li>
         <li>🎯 <b>Sala de treino:</b> treine sozinho contra um alvo com vida infinita. Escolha qualquer tiro (todos com descrição), trave nele, ligue/desligue o vento e teste as defesas no alvo.</li>
         <li>☕ <b>Topo das torres:</b> escolha na tela inicial ou na sala de espera o que vai no lugar do telhado do seu castelo.</li>
-        <li>⚡ <b>Rodada múltipla de 5</b> (5, 10, 15...): <b>DANO DOBRADO</b> — todo acerto da rodada causa o dobro de dano.</li>
+        <li>⚡ <b>Rodada múltipla de 5</b> (5, 10, 15...): <b>ATAQUE DUPLO</b> — cada disparo sai duas vezes, um tiro logo atrás do outro.</li>
         <li>☄️ Quando a <b>chuva de meteoros</b> é anunciada, o leilão só tem <b>cartas de defesa</b> por 2 rodadas (a do aviso e a do evento).</li>
         <li>❄️ <b>Congelado:</b> se for congelado antes de jogar, perde a vez nesta rodada. Se já tinha jogado, fica fora do próximo leilão e perde a vez na próxima rodada.</li>
         <li>🤖 <b>Bots:</b> o anfitrião pode adicionar bots na sala de espera para testar ou completar a partida. Eles dão lances e atiram sozinhos (e erram um pouquinho).</li>
@@ -757,7 +757,7 @@ function wonThisRound(p){const A=HS.s.auction;return!!(A&&A.cards.some(c=>c.winn
 function startAuction(){
   const s=HS.s;s.round++;
   s.players.forEach(p=>{if(!p.alive)return;p.money+=ROUND_GOLD;if(p.smoke>0){p.smoke--;if(!p.smoke)hlog(`🌫️ A fumaça de ${p.name} acabou`);}if(p.armor>0)p.armor--;});
-  if(isDoubleRound(s.round))hlog(`⚡ Rodada ${s.round}: DANO DOBRADO para todo mundo!`);
+  if(isDoubleRound(s.round))hlog(`⚡ Rodada ${s.round}: ATAQUE DUPLO para todo mundo!`);
   if(!s.training){const w=s.weather;
     if(w&&w.stage==='active'){const I=WX_INFO[w.type];hlog(`${I.icon} ${I.name} foi embora.`);s.weather=null;s.wxCool=2;}
     else if(w&&w.stage==='warn'){w.stage='active';if(w.type==='meteoros')w.data.n=Math.max(3,Math.round(2.5*s.players.filter(p=>p.alive).length));const I=WX_INFO[w.type];hlog(`${I.icon} ${I.name} chegou!`);}
@@ -955,11 +955,15 @@ function hostFire(p,yaw,pitch,power){
   const alive=s.players.filter(q=>q.alive).map(q=>q.slot);
   const prevW=WORLD;WORLD=s.world;s.world.craters=s.world.craters||[];s.world.nc=s.world.nc||1;
   WX=s.weather||null;
-  const r=simulate(p.slot,yaw,pitch,power,s.wind,key,alive);r.events=(r.twists||[]).map(f=>({f,type:'twist',slot:p.slot}));r.craters=[];
+  const r=simulate(p.slot,yaw,pitch,power,s.wind,key,alive);
+  // ⚡ rodada múltipla de 5: o mesmo disparo sai duas vezes, um tiro logo atrás do outro
+  if(isDoubleRound(s.round)){const D=26,r2=simulate(p.slot,yaw,pitch,power,s.wind,key,alive);
+    r2.paths.forEach((q,i)=>{q.f0+=D;if(i===0)q.dbl=true;r.paths.push(q);});r2.explosions.forEach(e=>{e.f+=D;r.explosions.push(e);});
+    r2.hits.forEach(h=>{h.f+=D;r.hits.push(h);});(r2.twists||[]).forEach(f=>r.twists.push(f+D));r.frames=Math.max(r.frames,r2.frames+D);r.dbl=true;}
+  r.events=(r.twists||[]).map(f=>({f,type:'twist',slot:p.slot}));r.craters=[];
   const byT={},per={},notes=[];let hitEnemy=false,highHit=false;
   const hitEv=(q,f)=>r.events.push({f,type:'hit',slot:q.slot,hp:q.hp,dead:!q.alive});
-  const DM=isDoubleRound(s.round)?2:1;
-  for(const h of r.hits){const o=byT[h.slot]||(byT[h.slot]={dmg:0,f:h.f,tag:''});o.dmg+=h.dmg*DM;if(DM>1&&!o.x2){o.x2=1;const[hx,hz]=CP(h.slot);r.texts.push({f:h.f+4,x:hx,y:CH+170,z:hz,txt:'⚡ DANO x2',c:'#ff4d6d'});}if(h.tag==='crit'||(h.tag&&o.tag!=='crit'))o.tag=h.tag;}
+  for(const h of r.hits){const o=byT[h.slot]||(byT[h.slot]={dmg:0,f:h.f,tag:''});o.dmg+=h.dmg;if(h.tag==='crit'||(h.tag&&o.tag!=='crit'))o.tag=h.tag;}
   for(const k of Object.keys(byT).map(Number)){
     const t=s.players[k];if(!t.alive)continue;let{dmg,f}=byT[k];const[cx,cz]=CP(k);
     if(k!==p.slot){
@@ -1140,7 +1144,7 @@ function applyState(s,fromAnim){
     });
   }
   if(prev&&prev.phase==='lobby'&&s.phase!=='lobby'){flash('⚔️ Guerra!');keepAwake();}
-  if((!prev||prev.phase!=='auction')&&s.phase==='auction'){sfx('coin');if(isDoubleRound(s.round)&&(!prev||prev.round!==s.round))bigAlert('dmg','⚡ DANO DOBRADO! ⚡',`Rodada ${s.round}: todo acerto causa o DOBRO de dano`,'alarm');}
+  if((!prev||prev.phase!=='auction')&&s.phase==='auction'){sfx('coin');if(isDoubleRound(s.round)&&(!prev||prev.round!==s.round))bigAlert('dmg','⚡ ATAQUE DUPLO! ⚡',`Rodada ${s.round}: cada disparo sai DUAS vezes, um atrás do outro`,'alarm');}
   bidOutcome(prev,s);
   WX=s.weather||null;wxNotify(prev,s);
   if(s.frozenTurn&&!(prev&&prev.frozenTurn&&prev.current===s.current)){const fp=s.players[s.current];setTimeout(()=>{flash(s.current===me?'❄️ Você está congelado!':`❄️ ${fp?fp.name:''} congelado!`);sfx('ice');const c=castles[s.current];if(c)c.freezeT=performance.now()/1000;},250);}
@@ -1249,7 +1253,7 @@ function updateUI(){
   show('lobby',false);show('waiting',ph==='lobby');show('hud',ph!=='lobby');show('board',ph!=='lobby');show('mini',ph!=='lobby');
   if(ph==='lobby')renderWaiting();
   renderPlayers();
-  $('roundTxt').textContent=`Rodada ${S.round||1}${isDoubleRound(S.round)?' ⚡ DANO x2':''}`;
+  $('roundTxt').textContent=`Rodada ${S.round||1}${isDoubleRound(S.round)?' ⚡ ATAQUE x2':''}`;
   $('windTxt').textContent=ph==='shooting'?(S.wind.f===0?'calmo':S.wind.f):'—';
   const tp=$('turnPill');tp.classList.remove('mine');
   if(ph==='shooting'){
@@ -2529,7 +2533,8 @@ function loop(now){
     anim.r.texts.forEach((x,i)=>{if(!anim.ttrig.has(i)&&f>=x.f){anim.ttrig.add(i);addText(x.x,x.y,x.z,x.txt,x.c);}});
     (anim.r.events||[]).forEach((ev,i)=>{if(!anim.etrig.has(i)&&f>=ev.f){anim.etrig.add(i);({twist:()=>sfx('twist'),freeze:freezeFx,mirror:mirrorFx,shield:shieldFx,clang:clangFx,bat:batFx,hit:()=>hitFx(ev),poison:poisonFx,burn:burnFx})[ev.type]?.(ev.slot);}});
     projs=animProjs(f);const k=anim.r.key;anim.trailTick++;
-    if(k==='tripla'){anim.splits=anim.splits||new Set();for(const pth of anim.r.paths){if(pth.f0>0&&!pth.reflect&&f>=pth.f0&&!anim.splits.has(pth.f0)){anim.splits.add(pth.f0);shotSplit();const a0=pth.pts[0];if(a0)for(let j=0;j<14;j++)part(FX,a0[0],a0[1],a0[2],{vx:rnd(-160,160),vy:rnd(-60,160),vz:rnd(-160,160),g:200,life:rnd(.25,.5),c:j%2?0xffffff:0xffd166,s:rnd(10,20)});}}}
+    if(anim.r.dbl&&!anim.dblFired){const q=anim.r.paths.find(x=>x.dbl);if(q&&f>=q.f0){anim.dblFired=true;shotLaunch(k);}}
+    if(k==='tripla'){anim.splits=anim.splits||new Set();for(const pth of anim.r.paths){if(pth.f0>0&&!pth.reflect&&!pth.dbl&&f>=pth.f0&&!anim.splits.has(pth.f0)){anim.splits.add(pth.f0);shotSplit();const a0=pth.pts[0];if(a0)for(let j=0;j<14;j++)part(FX,a0[0],a0[1],a0[2],{vx:rnd(-160,160),vy:rnd(-60,160),vz:rnd(-160,160),g:200,life:rnd(.25,.5),c:j%2?0xffffff:0xffd166,s:rnd(10,20)});}}}
     if(anim.fly){let dmin=1e9;for(const q of projs)dmin=Math.min(dmin,q.pos.distanceTo(camPos));const p0=anim.r.paths[0];anim.fly.set(projs.length>0,dmin,p0?Math.min(1,(f-p0.f0)/Math.max(1,p0.pts.length)):0);}
     for(const p of projs){const{x,y,z}=p.pos;
       if(anim.trailTick%2===0)part(SMOKE,x,y,z,{life:5,c:0xffffff,s:7,a:.8});
