@@ -977,10 +977,10 @@ function startAnim(r,s){
   anim={r,t0:performance.now(),trig:new Set(),ttrig:new Set(),etrig:new Set(),ctrig:new Set(),meshes,lastBoom:null,trailTick:0};
   if(r.paths[0])lastPaths[r.shooter]=r.paths[0].pts;
   if(S)S.animating=true;remoteAim=null;aiming=null;show('aimInfo',false);
-  sfx('launch');updateUI();
+  shotLaunch(r.key);anim.fly=shotFlight(r.key);updateUI();
 }
 function endAnim(){
-  if(!anim)return;const a=anim;anim=null;
+  if(!anim)return;const a=anim;anim=null;if(a.fly)a.fly.stop();
   a.r.explosions.forEach((e,i)=>{if(!a.trig.has(i))explodeFx(e,a.r.key);});
   (a.r.craters||[]).forEach(applyCrater);
   a.r.texts.forEach((t,i)=>{if(!a.ttrig.has(i))addText(t.x,t.y,t.z,t.txt,t.c);});
@@ -1477,6 +1477,76 @@ function unlockAudio(){
 }
 for(const ev of['touchend','click','pointerup','keydown'])addEventListener(ev,unlockAudio,{capture:true,passive:true});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){musicStop();try{silentEl&&silentEl.pause();}catch(e){}}else if(MUSIC_ON&&AC){try{AC.resume();}catch(e){}musicStart();}});
+// ================= SONS DOS TIROS =================
+let CRACKLE=null;
+function sndBufs(){if(CRACKLE||!AC)return;const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let amp=0;
+  for(let i=0;i<n;i++){if(Math.random()<0.0016)amp=0.4+Math.random()*0.6;d[i]=(Math.random()*2-1)*amp+(Math.random()*2-1)*0.03;amp*=0.93;}CRACKLE=b;}
+const SB={
+  out(vol){const g=AC.createGain();g.gain.value=vol;g.connect(AC.destination);return g;},
+  noise(buf,loop){const n=AC.createBufferSource();n.buffer=buf||NOISE;n.loop=!!loop;return n;},
+  filt(type,f,q){const x=AC.createBiquadFilter();x.type=type;x.frequency.value=f;if(q)x.Q.value=q;return x;},
+  env(g,t,a,peak,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+a+d);},
+  tone(type,f0,f1,t,dur,vol,dest){const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f0,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+    SB.env(g,t,0.005,vol,dur);o.connect(g);g.connect(dest||AC.destination);o.start(t);o.stop(t+dur+0.05);},
+  burst(t,type,f0,f1,q,vol,a,d,buf,dest){const n=SB.noise(buf),f=SB.filt(type,f0,q),g=AC.createGain();f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+a+d);
+    SB.env(g,t,a,vol,d);n.connect(f);f.connect(g);g.connect(dest||AC.destination);n.start(t,Math.random()*0.5);n.stop(t+a+d+0.05);}
+};
+function shotLaunch(key){
+  if(!AC||!NOISE||!SFX_ON)return;sndBufs();const t=AC.currentTime;
+  // estalo do elástico (todos)
+  SB.tone('triangle',260,80,t,0.12,0.22);SB.burst(t,'bandpass',1800,300,1,0.18,0.005,0.3);
+  switch(key){
+  case 'fogo':SB.burst(t,'lowpass',180,1800,1,0.45,0.18,0.45);SB.tone('sine',70,45,t,0.6,0.3);SB.burst(t+0.05,'bandpass',2500,1500,.7,0.35,0.01,0.6,CRACKLE);break;
+  case 'gelo':for(let k=0;k<5;k++){const f=2200+Math.random()*2600,t1=t+0.03+k*0.05;SB.tone('sine',f,null,t1,0.35,0.09);SB.tone('sine',f*2.76,null,t1,0.18,0.03);}break;
+  case 'caracol':SB.tone('sine',700,140,t,0.08,0.35);SB.burst(t+0.02,'bandpass',900,250,6,0.3,0.02,0.22);SB.tone('sine',300,520,t+0.1,0.06,0.12);break;
+  case 'meteoro':SB.burst(t,'lowpass',120,400,1,0.5,0.25,0.8);SB.tone('sine',48,35,t,1.1,0.4);break;
+  case 'missil':SB.burst(t,'highpass',3000,1200,.7,0.4,0.02,0.4);SB.tone('sawtooth',140,90,t,0.4,0.12);break;
+  case 'bomba':SB.burst(t,'highpass',4000,6000,1,0.25,0.01,0.35,CRACKLE);break;
+  case 'ovo':{const o=AC.createOscillator(),g=AC.createGain();o.type='sine';o.frequency.setValueAtTime(500,t);o.frequency.exponentialRampToValueAtTime(1300,t+0.25);SB.env(g,t,0.02,0.15,0.3);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+0.4);break;}
+  case 'tripla':for(let k=0;k<3;k++)SB.burst(t+k*0.07,'bandpass',1400+k*500,500,1.2,0.2,0.01,0.25);break;
+  default:SB.burst(t,'bandpass',900,400,1,0.15,0.01,0.25);
+  }
+}
+// som contínuo do voo: devolve controle de volume/proximidade
+function shotFlight(key){
+  if(!AC||!NOISE||!SFX_ON)return null;sndBufs();const t=AC.currentTime,master=AC.createGain();master.gain.value=0.0001;master.connect(AC.destination);
+  const nodes=[];const loopN=(buf,ft,f,q,vol,lfo)=>{const n=SB.noise(buf,true),fl=SB.filt(ft,f,q),g=AC.createGain();g.gain.value=vol;n.connect(fl);fl.connect(g);g.connect(master);n.start(t,Math.random());nodes.push(n);
+    if(lfo){const o=AC.createOscillator(),og=AC.createGain();o.frequency.value=lfo.rate;og.gain.value=lfo.depth;o.connect(og);og.connect(lfo.on==='gain'?g.gain:fl.frequency);o.start(t);nodes.push(o);}return{fl,g};};
+  const osc=(type,f,vol,vib)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.value=vol;o.connect(g);g.connect(master);o.start(t);nodes.push(o);
+    if(vib){const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=vib.rate;lg.gain.value=vib.depth;l.connect(lg);lg.connect(o.frequency);l.start(t);nodes.push(l);}return o;};
+  let grow=false;
+  switch(key){
+  case 'fogo':loopN(null,'lowpass',380,1,0.9,{rate:7,depth:120,on:'freq'});loopN(CRACKLE,'bandpass',2200,.8,0.7);break;
+  case 'gelo':osc('sine',1750,0.18,{rate:6,depth:35});osc('sine',2630,0.06,{rate:4.5,depth:20});loopN(null,'highpass',5000,.5,0.25);break;
+  case 'caracol':loopN(null,'bandpass',320,5,1.4,{rate:1.3,depth:160,on:'freq'});loopN(null,'lowpass',200,1,0.6,{rate:6,depth:0.5,on:'gain'});break;
+  case 'meteoro':loopN(null,'lowpass',170,1,1.2,{rate:3,depth:40,on:'freq'});osc('sine',44,0.5);loopN(CRACKLE,'lowpass',900,1,0.4);grow=true;break;
+  case 'missil':loopN(null,'bandpass',2600,.7,0.9);osc('sawtooth',105,0.05);loopN(null,'highpass',6000,.5,0.25);break;
+  case 'bomba':loopN(CRACKLE,'highpass',3500,.7,0.8);loopN(null,'highpass',5500,.6,0.25);loopN(null,'bandpass',700,1,0.35);break;
+  case 'ovo':osc('sine',950,0.14,{rate:7,depth:40});loopN(null,'bandpass',800,1.2,0.4);break;
+  default:loopN(null,'bandpass',750,1.1,0.8,{rate:2.2,depth:180,on:'freq'});
+  }
+  const base=key==='pedrinha'?0.08:key==='meteoro'?0.22:0.16;
+  return{set(vis,dist,prog){const near=Math.max(0.18,Math.min(1,1.25-dist/3500));let v=vis?base*near*(grow?0.35+prog*0.9:1):0.0001;
+      master.gain.setTargetAtTime(Math.max(0.0001,v),AC.currentTime,0.06);},
+    stop(){const tt=AC.currentTime;master.gain.cancelScheduledValues(tt);master.gain.setTargetAtTime(0.0001,tt,0.05);nodes.forEach(n=>{try{n.stop(tt+0.3);}catch(e){}});setTimeout(()=>{try{master.disconnect();}catch(e){}},600);}};
+}
+function shotImpact(key,e){
+  if(!AC||!NOISE||!SFX_ON)return;sndBufs();const t=AC.currentTime,big=Math.min(1.3,0.55+e.rad/140);
+  if(key!=='pedrinha'&&key!=='pedra'&&key!=='ovo'&&key!=='caracol')sfxBoom(big);
+  switch(key){
+  case 'pedra':case 'pedrinha':SB.tone('sine',720,400,t,0.07,0.35);SB.burst(t,'lowpass',900,120,1,key==='pedra'?0.45:0.3,0.005,0.45);break;
+  case 'fogo':SB.burst(t,'lowpass',300,2500,1,0.5,0.06,0.5);SB.burst(t,'bandpass',2500,1800,.8,0.5,0.01,1.4,CRACKLE);break;
+  case 'gelo':for(let k=0;k<7;k++){const t1=t+k*0.035+Math.random()*0.02;SB.burst(t1,'highpass',4500+Math.random()*3000,null,2,0.22,0.002,0.06);SB.tone('sine',3200-k*300,1200,t1,0.18,0.06);}
+    SB.burst(t,'bandpass',1200,600,3,0.25,0.005,0.35);break;
+  case 'caracol':SB.burst(t,'lowpass',900,140,4,0.55,0.01,0.5);for(let k=0;k<5;k++)SB.tone('sine',200+Math.random()*250,500+Math.random()*400,t+0.08+k*0.07,0.05,0.12);break;
+  case 'meteoro':SB.tone('sine',60,28,t,1.6,0.6);SB.burst(t+0.05,'lowpass',400,60,1,0.6,0.1,1.8);break;
+  case 'missil':SB.burst(t,'highpass',2500,800,1,0.4,0.002,0.18);break;
+  case 'bomba':SB.burst(t+0.05,'lowpass',250,50,1,0.5,0.15,1.6);SB.burst(t+0.1,'bandpass',2000,800,.8,0.3,0.01,1,CRACKLE);break;
+  case 'ovo':SB.burst(t,'bandpass',1600,500,2.5,0.5,0.005,0.25);for(let k=0;k<4;k++)SB.burst(t+k*0.015,'highpass',5000,null,3,0.15,0.001,0.02);SB.tone('sine',300,120,t,0.15,0.2);break;
+  }
+}
+function sfxBoom(big){const t=AC.currentTime,g=AC.createGain();g.connect(AC.destination);const src=SB.noise(),f=SB.filt('lowpass',900);src.connect(f);f.connect(g);
+  f.frequency.setValueAtTime(900,t);f.frequency.exponentialRampToValueAtTime(80,t+0.7*big);g.gain.setValueAtTime(0.55*big,t);g.gain.exponentialRampToValueAtTime(0.001,t+0.9*big);src.start(t);src.stop(t+0.95*big);}
 function ensureAudio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();const b=AC.createBuffer(1,AC.sampleRate,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;NOISE=b;}if(AC.state==='suspended')AC.resume();musicStart();}catch(e){}}
 function sfx(type){
   if(!AC||!NOISE||!SFX_ON)return;const t=AC.currentTime;const g=AC.createGain();g.connect(AC.destination);
@@ -1801,7 +1871,7 @@ function explodeFx(e,key){
   spawnDebris(e.x,e.y+8,e.z,key==='gelo'?0xbdf0ff:0x7a6a55,9,320,9);
   const fm=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:key==='gelo'?0xbdf0ff:0xffb347,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));
   fm.position.set(e.x,e.y,e.z);scene.add(fm);flashes.push({m:fm,life:.4,max:.4,rad:e.rad});
-  shake=Math.min(30,shake+e.rad/4);sfx('boom');
+  shake=Math.min(30,shake+e.rad/4);shotImpact(key,e);
   if(anim)anim.lastBoom=new V3(e.x,e.y,e.z);
 }
 const DIRT=new THREE.Color(0x7a5a36),_cc=new THREE.Color();
@@ -2116,6 +2186,7 @@ function loop(now){
     anim.r.texts.forEach((x,i)=>{if(!anim.ttrig.has(i)&&f>=x.f){anim.ttrig.add(i);addText(x.x,x.y,x.z,x.txt,x.c);}});
     (anim.r.events||[]).forEach((ev,i)=>{if(!anim.etrig.has(i)&&f>=ev.f){anim.etrig.add(i);({freeze:freezeFx,mirror:mirrorFx,shield:shieldFx,clang:clangFx,bat:batFx,hit:()=>hitFx(ev),poison:poisonFx,burn:burnFx})[ev.type]?.(ev.slot);}});
     projs=animProjs(f);const k=anim.r.key;anim.trailTick++;
+    if(anim.fly){let dmin=1e9;for(const q of projs)dmin=Math.min(dmin,q.pos.distanceTo(camPos));const p0=anim.r.paths[0];anim.fly.set(projs.length>0,dmin,p0?Math.min(1,(f-p0.f0)/Math.max(1,p0.pts.length)):0);}
     for(const p of projs){const{x,y,z}=p.pos;
       if(anim.trailTick%2===0)part(SMOKE,x,y,z,{life:5,c:0xffffff,s:7,a:.8});
       const rk=anim.r.paths[p.k].reflect;if(rk)for(let j=0;j<3;j++)part(FX,x+rnd(-8,8),y+rnd(-8,8),z+rnd(-8,8),{vx:rnd(-40,40),vy:rnd(-40,40),vz:rnd(-40,40),life:rnd(.3,.6),c:rk==='bat'?(j%2?0xffe066:0xff9f1c):(j%2?0xffffff:0x9be7ff),s:rnd(12,24)});
