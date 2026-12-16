@@ -110,6 +110,7 @@ details ul{padding-left:18px;margin:6px 0}
 #aimCtl .hint2{font-size:12px;font-weight:bold;color:#7a5c3e;text-align:center}
 #dial{position:fixed;left:8px;bottom:8px;z-index:13;width:170px;height:170px;touch-action:none}
 #dial svg{width:100%;height:100%;cursor:pointer;filter:drop-shadow(0 4px 0 #3b2a1a)}
+#dialVal small.dwz{display:block;font-size:11px;line-height:1;margin-top:1px;color:#555;white-space:nowrap}#dialVal small.dwz.hi{color:#b5179e}
 #dialVal{position:absolute;left:34px;bottom:30px;font-weight:900;font-size:24px;color:#3b2a1a;pointer-events:none;text-shadow:0 0 6px #fffaf0}
 #dTicks text{font:bold 10px 'Trebuchet MS',sans-serif;fill:#3b2a1a}
 @media (max-height:520px){#dial{width:130px;height:130px}#dialVal{font-size:19px;left:26px;bottom:22px}}
@@ -280,6 +281,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>⚡ <b>Rodada múltipla de 5</b> (5, 10, 15...): todo mundo ataca duas vezes.</li>
         <li>🐌 <b>Caracol Envenenado:</b> quem for acertado joga a próxima vez com a mira tremendo.</li>
         <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b>, explosão maior e <b>+1 gold</b>. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −30%.</li>
+        <li>💨 <b>Vento por faixa:</b> na faixa branca o vento age normal; na <b>cinza</b> (menos de 25°) age pela metade (×0,5); na <b>amarela</b> (60°+) age ×1,75. Tiro de cima é forte, mas o vento atrapalha muito mais!</li>
         <li>🕳️ <b>Crateras:</b> cada explosão afunda o chão. Os morros vão sumindo até virar chão reto.</li>
         <li>🔍 <b>Zoom:</b> pinça no celular ou rodinha do mouse no PC para aproximar e afastar a câmera.</li>
         <li><b>Mira:</b> use ◀ ▶ para trocar de alvo, escolha o ângulo no <b>transferidor</b> e <b>arraste para trás</b> como um estilingue. A linha pontilhada mostra onde o tiro cai <b>sem vento</b>: só falta compensar o vento! Arrastar para o lado ajusta a direção. O <b>vento</b> muda a cada tiro!</li>
@@ -377,6 +379,9 @@ const DOUBLE_ROUND=5,isDoubleRound=r=>r>0&&r%DOUBLE_ROUND===0;
 const turnShots=(n,dbl,round)=>Math.min(REVENGE_CAP,revengeShots(n)*(dbl?2:1)*(isDoubleRound(round)?2:1));
 const REVENGE_MIN_ALIVE=3;
 const HIGH_DESC=60,CRIT_DESC=65,LOW_DESC=25,HIGH_RADIUS=1.3,HIGH_GOLD=1;
+// multiplicador de vento por faixa do transferidor (ângulo de lançamento)
+const WIND_LOW=0.5,WIND_HIGH=1.75;
+const windZone=pitch=>{const d=Math.round(pitch*180/Math.PI);return d>=HIGH_DESC?WIND_HIGH:d<LOW_DESC?WIND_LOW:1;};
 const revengeOn=players=>players.filter(p=>p.alive).length>=REVENGE_MIN_ALIVE;
 
 // ================= MUNDO (aleatório por partida) =================
@@ -421,7 +426,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const rid=()=>Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6);
 
 function simulate(slot,yaw,pitch,power,wind,key,alive){
-  const sh=SHOTS[key],L=launchPoint(slot),v=power*VMAX*(sh.speed||1),wm=sh.windMul??1;
+  const sh=SHOTS[key],L=launchPoint(slot),v=power*VMAX*(sh.speed||1),wm=(sh.windMul??1)*windZone(pitch);
   const ax=wind.f*WIND_K*wm*Math.sin(wind.a),az=wind.f*WIND_K*wm*Math.cos(wind.a),vh=v*Math.cos(pitch);
   const dt=1/120,paths=[],explosions=[],R=Math.round,lim=WORLD.R+2200;let maxF=0;
   const queue=[{x:L.x,y:L.y,z:L.z,vx:vh*Math.sin(yaw),vy:v*Math.sin(pitch),vz:vh*Math.cos(yaw),f0:0,canSplit:!!sh.split}];
@@ -2002,7 +2007,8 @@ function dWedge(a0,a1){const[x0,y0]=dPt(a0,DC.r-4),[x1,y1]=dPt(a1,DC.r-4);return
 })();
 function updateDial(){const deg=Math.round(myAim.pitch*180/Math.PI),[x,y]=dPt(deg,DC.r-22);
   $('dNeedle').setAttribute('x2',x);$('dNeedle').setAttribute('y2',y);$('dKnob').setAttribute('cx',x);$('dKnob').setAttribute('cy',y);
-  $('dialVal').textContent=deg+'°'+(deg>=HIGH_DESC?' ☄️':deg<LOW_DESC?' ▭':'');}
+  const wz=deg>=HIGH_DESC?'1,75':deg<LOW_DESC?'0,5':'';
+  $('dialVal').innerHTML=deg+'°'+(deg>=HIGH_DESC?' ☄️':deg<LOW_DESC?' ▭':'')+(wz?`<small class="dwz${deg>=HIGH_DESC?' hi':''}">💨 vento ×${wz}</small>`:'');}
 function setPitchDeg(d){d=Math.max(10,Math.min(80,Math.round(d)));myAim.pitch=d*Math.PI/180;updateDial();sendAim();}
 let dialDrag=false;
 function dialFromEvent(e){const r=$('dialSvg').getBoundingClientRect(),x=(e.clientX-r.left)/r.width*150,y=(e.clientY-r.top)/r.height*150;setPitchDeg(Math.atan2(DC.y-y,x-DC.x)*180/Math.PI);}
