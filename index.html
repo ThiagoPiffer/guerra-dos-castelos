@@ -330,7 +330,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>🪙 <b>Gold:</b> começa com 2. Ganha <b>+1 por rodada</b> e <b>+1 cada vez que acerta</b> alguém.</li>
         <li>●○○ <b>Marquinhas:</b> cada vez que você compra um item de ataque, ganha uma marquinha nele. Na <b>3ª compra do mesmo item</b>: ⭐ <b>ataque duplo</b> (2 ataques na sua vez).</li>
         <li>🛡️ <b>Defesa:</b> a cada 3 rodadas o leilão traz também um item de defesa: Escudo (bloqueia o próximo ataque), Vida (+60), Cortina de Fumaça (some do mapa e da mira dos outros por 2 rodadas; você só sai da nuvem na hora de atacar), Espelho (devolve o próximo ataque), Armadura (metade do dano por 2 rodadas) e ⚾ Taco de Beisebol (rebate o próximo ataque para outro jogador; só com 3+ castelos).</li>
-        <li>🔁 <b>Repescagem:</b> item que ninguém levou vai a leilão de novo, só para quem ficou sem nada.</li>
+        <li>🎯 <b>Lance único:</b> cada carta só vai a leilão uma vez. Se ninguém levar (ou o desempate terminar sem vencedor), ela some.</li>
         <li><b>Leilão:</b> a cada rodada aparecem cartas de tiro (metade do número de jogadores vivos, no máximo 5). Cada um escolhe <b>uma carta</b> e dá um lance secreto em gold. Em cada carta o maior lance leva e paga. Quem perde não paga nada e atira a ⚪ Pedrinha.</li>
         <li><b>Empate:</b> se dois ou mais dão o mesmo maior lance, eles disputam de novo, só valendo lance <b>maior</b> que o do empate. Quem não puder ou não quiser subir, desiste. Se todo mundo desistir, a carta fica sem dono!</li>
         <li>😤 <b>Vingança:</b> cada ataque que você leva entre uma vez sua e a próxima é contado. Na sua vez você atira 1 vez se levou 1 ataque, 2 se levou 2, 4 se levou 3, 8 se levou 4 ou mais. A injustiça é cobrada! <b>Só vale com 3 ou mais castelos de pé</b>; no 1 contra 1 fica desligada.</li>
@@ -842,13 +842,9 @@ function resolveTiebreak(){
 }
 function afterStage(){
   const s=HS.s,A=s.auction;
-  if(A.stage===1){
-    const unsold=A.avail.filter(i=>A.cards[i].winner<0);
-    const elig=s.players.filter(p=>p.alive&&!wonThisRound(p)&&p.money>=1&&!isGone(p));
-    if(unsold.length&&elig.length){A.stage=2;A.avail=unsold;
-      hlog(`🔁 Repescagem: ${unsold.map(i=>ITEMS[A.cards[i].shot].icon).join(' ')} de novo para quem ficou sem nada`);
-      beginBidding();return;}
-  }
+  // lance único: carta que ninguém levou some (não tem repescagem)
+  const unsold=A.avail.filter(i=>A.cards[i].winner<0);
+  if(unsold.length)hlog(`💨 Sem dono: ${unsold.map(i=>ITEMS[A.cards[i].shot].icon+' '+ITEMS[A.cards[i].shot].name).join(', ')} — saiu do leilão`);
   finalizeAuction();
 }
 function applyDefense(p,key){
