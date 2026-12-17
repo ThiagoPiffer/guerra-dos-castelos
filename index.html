@@ -2504,13 +2504,19 @@ function drawMini(camYaw){
   const gr=c.createRadialGradient(W/2,W/2,10,W/2,W/2,W*0.72);gr.addColorStop(0,'#4f9a3a');gr.addColorStop(.7,'#6dbb4c');gr.addColorStop(1,'#8d8f86');c.fillStyle=gr;c.fillRect(0,0,W,W);
   for(const[hx,hz,hh,hw]of WORLD.hills){const[x,y]=P(hx,hz);c.fillStyle=`rgba(40,80,30,${Math.min(.6,hh/350)})`;c.beginPath();c.arc(x,y,hw*sc*1.1,0,7);c.fill();}
   const rb=rainBand();if(rb&&me>=0&&WORLD.castles[me]){const d=rb,a=Math.atan2(d.dz,d.dx);const[x1,y1]=P(d.cx-d.dx*d.len/2,d.cz-d.dz*d.len/2),[x2,y2]=P(d.cx+d.dx*d.len/2,d.cz+d.dz*d.len/2);c.strokeStyle='rgba(70,85,100,.85)';c.lineWidth=Math.max(4,d.w*sc);c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke();}
+  // lado de lá da tempestade fica coberto no mapinha (quem está dentro da chuva enxerga os dois lados)
+  if(rb&&me>=0&&WORLD.castles[me]){const d=rb,my=CP(me),bd=bandDist(d,my[0],my[1]);if(Math.abs(bd)>=d.w/2){const sg=bd>0?-1:1,nx=-d.dz*sg,nz=d.dx*sg,h=d.w/2,L=d.len,F=WORLD.R*4;
+    const q=[[d.cx+nx*h-d.dx*L,d.cz+nz*h-d.dz*L],[d.cx+nx*h+d.dx*L,d.cz+nz*h+d.dz*L],[d.cx+nx*(h+F)+d.dx*L,d.cz+nz*(h+F)+d.dz*L],[d.cx+nx*(h+F)-d.dx*L,d.cz+nz*(h+F)-d.dz*L]].map(([x,z])=>P(x,z));
+    c.fillStyle='rgba(55,64,74,.92)';c.beginPath();c.moveTo(...q[0]);for(const pt of q.slice(1))c.lineTo(...pt);c.closePath();c.fill();
+    c.fillStyle='#cfd8e3';c.font='bold 22px sans-serif';c.textAlign='center';const mx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,my2=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4;c.fillText('🌧️ ?',Math.max(30,Math.min(W-30,mx)),Math.max(30,Math.min(W-30,my2)));}}
   const tw=wxActive('tornado');if(tw){const[x,y]=P(tw.x,tw.z);c.font='14px sans-serif';c.textAlign='center';c.fillText('🌪️',x,y+5);}
   S.players.forEach((p,i)=>{if(!WORLD.castles[i]||(p.smoke&&p.alive&&i!==me))return;if(i!==me&&me>=0&&WORLD.castles[me]&&rainHides(...CP(me),...CP(i)))return;const[x,y]=P(...CP(i));const s=Math.max(8,HALF*sc*1.6);
     c.fillStyle=p.alive?p.color:'#555';c.strokeStyle='#fff';c.lineWidth=i===me?5:2;c.fillRect(x-s,y-s,2*s,2*s);c.strokeRect(x-s,y-s,2*s,2*s);
     if(!p.alive){c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(x-s*.7,y-s*.7);c.lineTo(x+s*.7,y+s*.7);c.moveTo(x+s*.7,y-s*.7);c.lineTo(x-s*.7,y+s*.7);c.stroke();}});
   const a=currentAim();
   if(a){const[x,y]=P(...CP(a.slot));const len=50+Math.max(a.power,.15)*170;c.strokeStyle='#fff';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(a.yaw)*len,y+Math.cos(a.yaw)*len);c.stroke();c.setLineDash([]);}
-  if(anim){const f=anim.f||0;for(const p of anim.r.paths){const i=Math.floor(f)-p.f0;if(i>=0&&i<p.pts.length){const[x,y]=P(p.pts[i][0],p.pts[i][2]);c.fillStyle='#fff';c.beginPath();c.arc(x,y,7,0,7);c.fill();c.strokeStyle='#000';c.lineWidth=2;c.stroke();}}}
+  const myC=me>=0&&WORLD.castles[me]?CP(me):null;
+  if(anim){const f=anim.f||0;for(const p of anim.r.paths){const i=Math.floor(f)-p.f0;if(i>=0&&i<p.pts.length&&!(myC&&rainHides(myC[0],myC[1],p.pts[i][0],p.pts[i][2]))){const[x,y]=P(p.pts[i][0],p.pts[i][2]);c.fillStyle='#fff';c.beginPath();c.arc(x,y,7,0,7);c.fill();c.strokeStyle='#000';c.lineWidth=2;c.stroke();}}}
   if(S.phase==='shooting'&&S.wind.f>0){const cx=38,cy=W-38,L=8+S.wind.f*2.6,wa=S.wind.a;c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.arc(cx,cy,32,0,7);c.fill();
     c.strokeStyle='#8ecae6';c.fillStyle='#8ecae6';c.lineWidth=5;const ex=cx+Math.sin(wa)*L,ey=cy+Math.cos(wa)*L;c.beginPath();c.moveTo(cx-Math.sin(wa)*L,cy-Math.cos(wa)*L);c.lineTo(ex,ey);c.stroke();
     c.beginPath();c.moveTo(ex+Math.sin(wa)*8,ey+Math.cos(wa)*8);c.lineTo(ex+Math.cos(wa)*8,ey-Math.sin(wa)*8);c.lineTo(ex-Math.cos(wa)*8,ey+Math.sin(wa)*8);c.fill();}
