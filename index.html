@@ -1709,9 +1709,17 @@ async function micOn(){
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){micHelp('noapi');return;}
   // pede o microfone já no toque (o iPhone só mostra a pergunta se for direto no toque)
   const ask=c=>navigator.mediaDevices.getUserMedia({audio:c,video:false});
+  const recSession=()=>{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record';}catch(e){}};
+  VOICE.wantMic=true;recSession();
   let st=null,err=null;
   try{st=await ask({echoCancellation:true,noiseSuppression:true,autoGainControl:true});}catch(e){err=e;}
-  if(!st&&err&&!/NotAllowed|Security|PermissionDenied/i.test(err.name||'')){try{st=await ask(true);err=null;}catch(e){err=e;}}
+  const denied=e=>/NotAllowed|Security|PermissionDenied/i.test((e&&e.name)||'');
+  if(!st&&err&&!denied(err)){try{st=await ask(true);err=null;}catch(e){err=e;}}
+  // iPhone: se o áudio do jogo estiver segurando o alto-falante, pausa tudo, abre o microfone e volta o som
+  if(!st&&err&&!denied(err)){try{silentEl&&silentEl.pause();}catch(e){}try{if(AC&&AC.state==='running')await AC.suspend();}catch(e){}
+    recSession();try{st=await ask(true);err=null;}catch(e){err=e;}
+    try{if(AC)await AC.resume();}catch(e){}try{if(silentEl&&(MUSIC_ON||SFX_ON))silentEl.play().catch(()=>{});}catch(e){}}
+  if(!st)VOICE.wantMic=false;
   if(!st){const n=(err&&err.name)||'';micHelp(/NotAllowed|Security|PermissionDenied/i.test(n)?(IN_APP&&IS_IOS?'noapi':'denied'):/NotReadable|TrackStart|Abort/i.test(n)?'busy':/NotFound|DevicesNotFound|Overconstrained/i.test(n)?'nomic':'other',n||String(err||''));return;}
   VOICE.stream=st;ensureAudio();try{if(AC&&AC.state!=='running')AC.resume();}catch(e){}
   setTimeout(()=>{try{if(AC&&AC.state!=='running')AC.resume();}catch(e){}unblockAudio();},400);
@@ -1852,7 +1860,8 @@ function silentWav(){const sr=8000,n=sr/2,b=new ArrayBuffer(44+n*2),v=new DataVi
   w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
   return URL.createObjectURL(new Blob([b],{type:'audio/wav'}));}
 function unlockAudio(){
-  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback';}catch(e){}
+  // com o microfone ligado (ou sendo pedido) a sessão tem que ser 'play-and-record'; 'playback' impede o iPhone de abrir o microfone (InvalidStateError)
+  try{const want=(typeof VOICE!=='undefined'&&(VOICE.stream||VOICE.wantMic))?'play-and-record':'playback';if(navigator.audioSession&&navigator.audioSession.type!==want)navigator.audioSession.type=want;}catch(e){}
   try{if(!silentEl){silentEl=document.createElement('audio');silentEl.src=silentWav();silentEl.loop=true;silentEl.setAttribute('playsinline','');silentEl.setAttribute('x-webkit-airplay','deny');silentEl.preload='auto';document.body.appendChild(silentEl);}
     if(silentEl.paused&&(MUSIC_ON||SFX_ON)){const pp=silentEl.play();if(pp&&pp.catch)pp.catch(()=>{});}}catch(e){}
   ensureAudio();
