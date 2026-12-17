@@ -2501,6 +2501,7 @@ function poisonJ(){const p=S&&S.players[me];if(!p||!p.poisoned||S.current!==me)r
 // ================= 🪃 BUMERANGUE (especial) =================
 let boomMode=null,bpAng=0;
 const boomSigned=()=>boomMode?boomMode.spin*(boomMode.dir||0):0;
+const boomDegS=v=>v>0?390+Math.pow(v,0.8)*4500:0; // graus por segundo do giro
 function effShot(){const p=S&&S.players[me];if(!p)return null;return boomMode?'bumerangue':p.shot;}
 function boomAvail(){const p=S&&S.players[me];return !!(p&&p.shot&&p.shot!=='bumerangue'&&(S.training||(p.boom&&!isDoubleRound(S.round))));}
 function boomTxt(){return 'GIRANDO';}
@@ -2643,7 +2644,7 @@ function animProjs(f){
   anim.r.paths.forEach((p,k)=>{const i=Math.floor(f)-p.f0,m=anim.meshes[k];
     if(i>=0&&i<p.pts.length){const a=p.pts[i],b=p.pts[Math.max(0,i-1)],c=p.pts[Math.min(p.pts.length-1,i+1)];
       const pos=new V3(a[0],a[1],a[2]),vel=new V3(c[0]-b[0],c[1]-b[1],c[2]-b[2]);m.visible=true;m.position.copy(pos);
-      if(anim.r.key==='bumerangue'&&!p.reflect){const sg=anim.r.spin||0;m.rotation.set(0.22,m.rotation.y+(0.6+Math.abs(sg)*1.1)*(sg<0?1:-1),0);}
+      if(anim.r.key==='bumerangue'&&!p.reflect){const sg=anim.r.spin||0;m.rotation.set(0.22,m.rotation.y+Math.max(390,boomDegS(Math.abs(sg)))/60*Math.PI/180*(sg<0?1:-1),0);}
       else if((anim.r.key==='missil'||anim.r.key==='flechas')&&vel.lengthSq()>0.01)m.lookAt(tmp.copy(pos).add(vel));else{m.rotation.x+=0.12;m.rotation.y+=0.08;}
       out.push({pos,vel,k});}
     else m.visible=false;});
@@ -2693,14 +2694,18 @@ function loop(now){
   const dt=Math.min(0.05,(now-lastT)/1000),t=now/1000;lastT=now;
   if(anchorOn&&!aiming)anchorUpd();
   if(holdRot&&canAim()){const ht=(now-holdT0)/1000;if(ht>0.3){myAim.yaw+=holdRot*dt*(ht<1.2?0.06:Math.min(0.7,0.06+(ht-1.2)*0.6));sendAim();}}
-  if(boomMode&&boomMode.spin>0){const B=boomMode,old=B.spin;B.spin=Math.max(0,B.spin-dt*(0.035+0.06*B.spin));if(B.phase==='aim'&&Math.abs(old-B.spin)>0){if(aiming)updatePreview(currentAim());}}
-  if(boomMode&&boomMode.phase==='aim'&&boomMode.spin>0.03&&now>=boomMode.nextVum){const k=boomMode.spin;sfx('vum',k*0.6);boomMode.nextVum=now+Math.max(110,Math.min(700,1000/(1.5+k*8)));}
-  if(boomMode&&boomMode.phase==='spin'){const B=boomMode,sg=boomSigned(),tg=sg?Math.sign(sg)*(260+Math.pow(Math.abs(sg),0.8)*3000):0;
-    B.vis+=(tg-B.vis)*Math.min(1,dt*1.6);B.ang+=B.vis*dt;const av=Math.abs(B.vis),k=Math.min(1,av/3000),sgn=B.vis<0?-1:1;
+  // 🪃 giro: o mesmo número comanda animação, som e (na mira) o bumerangue no estilingue
+  if(boomMode){const B=boomMode;
+    if(B.spin>0){B.spin=Math.max(0,B.spin-dt*(0.028+0.048*B.spin));if(B.phase==='aim'&&aiming)updatePreview(currentAim());}
+    const sg=boomSigned(),tg=sg?Math.sign(sg)*boomDegS(Math.abs(sg)):0;
+    B.vis+=(tg-B.vis)*Math.min(1,dt*(B.phase==='spin'?2.4:10));B.ang+=B.vis*dt;
+    const av=Math.abs(B.vis),k=Math.min(1,av/boomDegS(1)),sgn=B.vis<0?-1:1;
+    if(B.phase==='spin'){
     const rot=av<5?Math.sin(t*2)*12:B.ang;$('bpG').setAttribute('transform',`rotate(${rot.toFixed(1)})`);
     $('bpGh1').setAttribute('transform',`rotate(${(rot-sgn*(8+k*22)).toFixed(1)})`);$('bpGh1').setAttribute('opacity',(k*0.45).toFixed(2));
     $('bpGh2').setAttribute('transform',`rotate(${(rot-sgn*(16+k*44)).toFixed(1)})`);$('bpGh2').setAttribute('opacity',(k*0.25).toFixed(2));
     $('bpGlow').setAttribute('opacity',(k*0.8).toFixed(2));$('bpGlow').setAttribute('stroke-width',(2+k*6).toFixed(1));
+    }
     if(av>40&&now>=B.nextVum){sfx('vum',k);B.nextVum=now+Math.max(85,Math.min(700,180/av*1000));}}
   let projs=[];
   if(anim){
@@ -2738,7 +2743,7 @@ function loop(now){
     const pw=aim&&aim.slot===i?aim.power:0,pi=aim&&aim.slot===i?aim.pitch:0.7;
     const pouch=slingPose(c,pw,pi,t,dt,i===me);
     if(aim&&aim.slot===i&&p&&p.shot){setAimProj(i===me?effShot():aim.bm?'bumerangue':p.shot);aimProj.m.visible=true;aimProj.m.position.copy(c.band.tilt.localToWorld(pouch.clone()));
-      if(aimProj.key==='bumerangue'){const sg=i===me?boomSigned():0.5;aimProj.m.rotation.set(0.25,aimProj.m.rotation.y+dt*(6+Math.abs(sg)*40)*(sg<0?1:-1),0);}}
+      if(aimProj.key==='bumerangue'){if(i===me&&boomMode)aimProj.m.rotation.set(0.25,-boomMode.ang*Math.PI/180,0);else aimProj.m.rotation.set(0.25,aimProj.m.rotation.y-dt*boomDegS(0.5)*Math.PI/180,0);}}
     if(c.smokeG.visible){const dc=Math.hypot(camPos.x-cx,camPos.z-cz),op=.96;c.smokeMat.opacity=op;c.smokeG.children.forEach(m=>m.visible=op>0.03);c.smokeG.rotation.y+=dt*0.06;if(op>0.3&&Math.random()<0.6)part(SMOKE,cx+rnd(-450,450),rnd(60,560),cz+rnd(-450,450),{vy:rnd(8,25),life:rnd(3,5),c:0x8a8a8a,s:rnd(160,280),grow:20,a:.5*op});}
     if(c.shieldM.visible){const fl=Math.max(0,1-(t-c.shieldFlashT)/0.8);c.shieldM.children[0].material.opacity=.24+Math.sin(t*3)*.07+fl*.5;c.shieldM.children[0].material.emissiveIntensity=.7+fl*3;c.shieldM.scale.setScalar(1+fl*.06*Math.sin(t*40));c.shieldM.children[1].rotation.y+=dt*0.25;}
     if(c.mirrorM.visible){const fl=Math.max(0,1-(t-c.mirrorFlashT)/0.8);c.mirrorM.material.emissiveIntensity=.55+fl*3.5;c.mirrorM.material.opacity=.38+fl*.5;c.mirrorM.scale.setScalar(1+fl*.05*Math.sin(t*40));}
