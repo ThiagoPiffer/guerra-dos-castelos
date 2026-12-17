@@ -2787,7 +2787,7 @@ function loop(now){
   if(holdRot&&canAim()){const ht=(now-holdT0)/1000;if(ht>0.3){myAim.yaw+=holdRot*dt*(ht<1.2?0.06:Math.min(0.7,0.06+(ht-1.2)*0.6));sendAim();}}
   // 🪃 giro: o mesmo número comanda animação, som e (na mira) o bumerangue no estilingue
   if(boomMode){const B=boomMode;
-    if(B.spin>0){B.spin=Math.max(0,B.spin-dt*(0.028+0.048*B.spin));if(B.phase==='aim'&&aiming)updatePreview(currentAim());}
+    if(B.spin>0){B.spin=Math.max(0,B.spin-dt*(0.028+0.048*B.spin)*(B.phase==='aim'?0.8:1));if(B.phase==='aim'&&aiming)updatePreview(currentAim());}
     const sg=boomSigned(),tg=sg?Math.sign(sg)*boomDegS(Math.abs(sg)):0;
     B.vis+=(tg-B.vis)*Math.min(1,dt*(B.phase==='spin'?2.4:10));B.ang+=B.vis*dt;
     const av=Math.abs(B.vis),k=Math.min(1,av/boomDegS(1)),sgn=B.vis<0?-1:1;
