@@ -152,7 +152,7 @@ details ul{padding-left:18px;margin:6px 0}
 #boomPanel{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:30;width:min(94vw,460px);background:linear-gradient(#2d0b4e,#4a1a7a);border:4px solid #ffc300;border-radius:18px;color:#fff;padding:10px 14px 12px;touch-action:none;user-select:none;-webkit-user-select:none;text-align:center;box-shadow:0 6px 0 #1a0630}
 #boomPanel .bp-t{font-size:20px;font-weight:900;color:#ffd60a}#boomPanel .bp-s{font-size:12px;opacity:.92;margin-top:2px}
 #bpZone{height:150px;position:relative;display:flex;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.07);margin:8px 0;border:2px dashed rgba(255,195,0,.45)}
-#bpBoom{width:220px;height:140px;filter:drop-shadow(0 4px 6px rgba(0,0,0,.5))}
+#bpCanvas{width:260px;height:150px;display:block}
 .bp-arrows{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 12px;font-size:24px;color:#ffc300;pointer-events:none;font-weight:900}
 .bp-arrows span{animation:bpA 1s ease-in-out infinite}.bp-arrows span:first-child{animation-name:bpL}
 @keyframes bpA{0%,100%{transform:translateX(0);opacity:.5}50%{transform:translateX(8px);opacity:1}}@keyframes bpL{0%,100%{transform:translateX(0);opacity:.5}50%{transform:translateX(-8px);opacity:1}}
@@ -341,7 +341,7 @@ th{font-size:12px;color:#7a5c3e}
 <div id="boomPanel" class="hidden">
   <div class="bp-t">🪃 Gire o bumerangue!</div>
   <div class="bp-s">Farofe o dedo para os lados aqui embaixo para ele acelerar! O giro vai caindo aos poucos, então gire rápido e ataque rápido. Quanto mais giro, mais curva.</div>
-  <div id="bpZone"><svg id="bpBoom" viewBox="-72 -46 144 92"><defs><g id="bpShape"><path d="M-52 14 Q-30 -26 0 -22 Q30 -26 52 14 L40 24 Q22 -6 0 -6 Q-22 -6 -40 24 Z" fill="#7b2cbf" stroke="#ffc300" stroke-width="3.5" stroke-linejoin="round"/><path d="M-52 14 L-40 24 L-35 17 L-46 8 Z M52 14 L40 24 L35 17 L46 8 Z" fill="#ffc300"/><circle cx="0" cy="-14" r="6.5" fill="#ffc300" stroke="#3c096c" stroke-width="2"/></g></defs><ellipse cx="0" cy="34" rx="46" ry="6" fill="rgba(0,0,0,.35)"/><g transform="rotate(-6) scale(1.12,0.4)"><circle id="bpGlow" r="58" fill="none" stroke="#ffc300" stroke-width="3" opacity="0"/><use id="bpGh2" href="#bpShape" opacity="0"/><use id="bpGh1" href="#bpShape" opacity="0"/><use id="bpG" href="#bpShape"/></g></svg><div class="bp-arrows"><span>◀◀</span><span>▶▶</span></div></div>
+  <div id="bpZone"><canvas id="bpCanvas" width="520" height="300"></canvas><div class="bp-arrows"><span>◀◀</span><span>▶▶</span></div></div>
   <div class="bp-row"><button id="bpCancel">✖ Usar meu tiro</button><button id="bpOk">Pronto ➜</button></div>
 </div>
 <div id="aimCtl" class="hidden">
@@ -2438,18 +2438,27 @@ function destroyFx(i){const[cx,cz]=CP(i);
   for(let k=0;k<24;k++)part(SMOKE,cx+rnd(-80,80),rnd(10,120),cz+rnd(-80,80),{vx:rnd(-20,20),vy:rnd(20,70),vz:rnd(-20,20),g:-5,drag:.6,life:rnd(2.5,4),c:0x5a5550,s:rnd(80,140),grow:30,a:.6});
   shake=34;}
 
+// 🪃 bumerangue 3D: perfil curvo extrudado com bisel, faces roxas, borda e listras douradas
+let BOOM_GEO=null,BOOM_M=null;
+function BOOM_MATS(){return BOOM_M||(BOOM_M=[new THREE.MeshStandardMaterial({color:0x6a1fb0,emissive:0x2a0650,emissiveIntensity:.3,roughness:.38,metalness:.15}),
+  new THREE.MeshStandardMaterial({color:0xffc300,emissive:0x6b4f00,emissiveIntensity:.4,roughness:.28,metalness:.65})]);}
+function boomGeo(){if(BOOM_GEO)return BOOM_GEO;const sh=new THREE.Shape();
+  sh.moveTo(-50,-14);sh.quadraticCurveTo(-30,22,0,22);sh.quadraticCurveTo(30,22,50,-14);sh.quadraticCurveTo(53,-23,44,-25);
+  sh.quadraticCurveTo(24,5,0,5);sh.quadraticCurveTo(-24,5,-44,-25);sh.quadraticCurveTo(-53,-23,-50,-14);
+  const body=new THREE.ExtrudeGeometry(sh,{depth:3,bevelEnabled:true,bevelThickness:2.2,bevelSize:2.2,bevelSegments:3,curveSegments:24});
+  const stripes=[];for(const sx of[-1,1])for(const u of[0.62,0.8]){const ax=sx*47*u,ay=14-33*u,ang=Math.atan2(-33,sx*47);
+    const b=new THREE.BoxGeometry(2.6,19,8.2);b.rotateZ(ang);b.translate(ax,ay,1.5);stripes.push(b);}
+  const gem=new THREE.CylinderGeometry(6,6,8.6,16);gem.rotateX(Math.PI/2);gem.translate(0,13.5,1.5);stripes.push(gem);
+  BOOM_GEO={body,stripes};return BOOM_GEO;}
+function boomMesh(mats){const G=boomGeo(),g=new THREE.Group(),inner=new THREE.Group();g.add(inner);
+  const b=new THREE.Mesh(G.body,mats);b.castShadow=true;inner.add(b);for(const sg of G.stripes){const m=new THREE.Mesh(sg,mats[1]);m.castShadow=true;inner.add(m);}
+  inner.rotation.x=-Math.PI/2;inner.position.set(0,1.5,-2);return g;}
 const PM={};
 function pmat(k,o){return PM[k]||(PM[k]=new THREE.MeshStandardMaterial(Object.assign({flatShading:true,roughness:.8},o)));}
 function makeProj(key){
   const g=new THREE.Group();const add=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
   switch(key){
-    case 'bumerangue':{const P=pmat('boomP',{color:0x7b2cbf,emissive:0x3c096c,emissiveIntensity:.45,roughness:.5}),Gd=pmat('boomG',{color:0xffc300,emissive:0x8a6200,emissiveIntensity:.45,metalness:.5,roughness:.35});
-      const inner=new THREE.Group();g.add(inner);inner.position.z=-9;const put=(geo,mat,x,y,z,ry)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry;m.castShadow=true;inner.add(m);return m;};
-      for(const a of[0.62,Math.PI-0.62]){const ca=Math.cos(a),sa=Math.sin(a);
-        put(new THREE.BoxGeometry(48,4.5,12),P,ca*24,0,sa*24,-a);
-        put(new THREE.BoxGeometry(10,5.2,12.6),Gd,ca*44,0,sa*44,-a);
-        put(new THREE.BoxGeometry(4,5.4,12.8),Gd,ca*20,0,sa*20,-a);}
-      put(new THREE.CylinderGeometry(7.5,7.5,5.6,10),Gd,0,0,0,0);break;}
+    case 'bumerangue':g.add(boomMesh(BOOM_MATS()));break;
     case 'pedrinha':add(new THREE.DodecahedronGeometry(9,0),pmat('pedra',{color:0x8d8d8d}));break;
     case 'pedra':add(new THREE.DodecahedronGeometry(13,0),pmat('pedra',{color:0x8d8d8d}));break;
     case 'caracol':{const sh=add(new THREE.TorusGeometry(9,6,8,14),pmat('casca',{color:0xc77d2e}));sh.rotation.y=Math.PI/2;add(new THREE.SphereGeometry(5,8,6),pmat('casca2',{color:0x8a4b14}),0,0,0);
@@ -2497,7 +2506,7 @@ function slingPose(c,pw,pi,t,dt,mine){
   B.pouch.position.copy(pouch);B.pouch.rotation.x=Math.atan2(-pz,8)*0.6;
   return pouch;
 }
-function setAimProj(key){if(aimProj.key===key)return;if(aimProj.m)scene.remove(aimProj.m);aimProj.key=key;aimProj.m=key?makeProj(key):null;if(aimProj.m)scene.add(aimProj.m);}
+function setAimProj(key){if(aimProj.key===key)return;if(aimProj.m)scene.remove(aimProj.m);aimProj.key=key;aimProj.m=key?makeProj(key):null;if(aimProj.m){if(key==='bumerangue')aimProj.m.scale.setScalar(0.7);scene.add(aimProj.m);}}
 const PREV_MAX=1200;const prevGeo=new THREE.BufferGeometry();prevGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(PREV_MAX*3),3));
 const prevPts=new THREE.Points(prevGeo,new THREE.PointsMaterial({color:0xffffff,size:9,transparent:true,opacity:.95,depthWrite:false}));prevPts.frustumCulled=false;scene.add(prevPts);
 const landRings=[0,1,2].map(()=>{const mat=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.9,side:THREE.DoubleSide,depthWrite:false,depthTest:false});
@@ -2565,6 +2574,22 @@ function renderHand(){const mp=S.players[me];if(!mp)return;const hk=(mp.hand||[]
   $('handCards').innerHTML=card(-1,'pedrinha')+(mp.hand||[]).map((k,i)=>card(i,k)).join('');
   $('handCards').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{act({t:'pick',i:+b.dataset.i});pickOpen=false;handKey='';sfx('tick');updateUI();});}
 $('turnPill').addEventListener('click',()=>{const mp=S&&S.players[me];if(!mp||S.training||!canAim()||mp.pickLocked||!mp.hand||!mp.hand.length||boomMode)return;pickOpen=true;handKey='';updateUI();});
+// mini-cena 3D do painel de girar (visto ~20° acima do plano do giro)
+const BP3={};
+function bp3Init(){if(BP3.r)return true;if(BP3.fail)return false;try{
+  const r=new THREE.WebGLRenderer({canvas:$('bpCanvas'),antialias:true,alpha:true});r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.setSize(260,150,false);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,260/150,1,2000),el=20*Math.PI/180;cam.position.set(0,Math.sin(el)*170,Math.cos(el)*170);cam.lookAt(0,0,0);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x2a1050,0.55));const dl=new THREE.DirectionalLight(0xffffff,1.0);dl.position.set(60,120,90);sc.add(dl);const dl2=new THREE.DirectionalLight(0xffd27a,.5);dl2.position.set(-80,30,-60);sc.add(dl2);
+  const main=boomMesh(BOOM_MATS());sc.add(main);
+  const gh=[0.4,0.22].map(o=>{const ms=BOOM_MATS().map(m=>{const c=m.clone();c.transparent=true;c.opacity=0;c.depthWrite=false;return c;});const g=boomMesh(ms);g.userData.ms=ms;g.userData.o=o;sc.add(g);return g;});
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(60,1.6,8,64),new THREE.MeshBasicMaterial({color:0xffc300,transparent:true,opacity:0}));ring.rotation.x=Math.PI/2;sc.add(ring);
+  const shd=new THREE.Mesh(new THREE.CircleGeometry(48,32),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.28,depthWrite:false}));shd.rotation.x=-Math.PI/2;shd.position.y=-22;shd.scale.set(1,0.55,1);sc.add(shd);
+  Object.assign(BP3,{r,sc,cam,main,gh,ring});return true;}catch(e){BP3.fail=true;return false;}}
+function bp3Draw(rot,k,sgn,t){if(!bp3Init())return;const R=Math.PI/180;
+  BP3.main.rotation.set(0,-rot*R,0);BP3.main.position.y=Math.sin(t*3)*2*(1-k);
+  BP3.gh.forEach((g,n)=>{g.rotation.set(0,-(rot-sgn*(n?16+k*44:8+k*22))*R,0);g.position.y=BP3.main.position.y;g.userData.ms.forEach(m=>m.opacity=k*g.userData.o);g.visible=k>0.02;});
+  BP3.ring.material.opacity=k*0.75;BP3.ring.scale.setScalar(1+k*0.08);
+  BP3.r.render(BP3.sc,BP3.cam);}
 function boomOpen(auto){if(!canAim())return;if(armed)setArmed(false);boomMode={phase:'spin',spin:0,dir:0,auto:!!auto,drag:null,vis:0,ang:0,nextVum:0};prevKey='';boomRender();sfx('tick');updateUI();}
 function boomClose(){if(!boomMode)return;boomMode=null;prevKey='';show('boomPanel',false);}
 function boomRender(){if(!boomMode)return;
@@ -2767,10 +2792,7 @@ function loop(now){
     B.vis+=(tg-B.vis)*Math.min(1,dt*(B.phase==='spin'?2.4:10));B.ang+=B.vis*dt;
     const av=Math.abs(B.vis),k=Math.min(1,av/boomDegS(1)),sgn=B.vis<0?-1:1;
     if(B.phase==='spin'){
-    const rot=av<5?Math.sin(t*2)*12:B.ang;$('bpG').setAttribute('transform',`rotate(${rot.toFixed(1)})`);
-    $('bpGh1').setAttribute('transform',`rotate(${(rot-sgn*(8+k*22)).toFixed(1)})`);$('bpGh1').setAttribute('opacity',(k*0.45).toFixed(2));
-    $('bpGh2').setAttribute('transform',`rotate(${(rot-sgn*(16+k*44)).toFixed(1)})`);$('bpGh2').setAttribute('opacity',(k*0.25).toFixed(2));
-    $('bpGlow').setAttribute('opacity',(k*0.8).toFixed(2));$('bpGlow').setAttribute('stroke-width',(2+k*6).toFixed(1));
+    const rot=av<5?Math.sin(t*2)*14:B.ang;bp3Draw(rot,k,sgn,t);
     }
     if(av>40&&now>=B.nextVum){sfx('vum',k);B.nextVum=now+Math.max(85,Math.min(700,180/av*1000));}}
   let projs=[];
