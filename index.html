@@ -327,7 +327,7 @@ th{font-size:12px;color:#7a5c3e}
 
 <button id="atkBtn" class="hidden" aria-label="Atacar"><span class="ico"><svg viewBox="0 0 64 64" width="46" height="46"><path d="M32 60 L32 36" stroke="#6b3e1d" stroke-width="7" stroke-linecap="round"/><path d="M32 38 L16 12 M32 38 L48 12" stroke="#8a5a2b" stroke-width="7" stroke-linecap="round" fill="none"/><rect x="28.5" y="44" width="7" height="12" rx="2" fill="#3b2a1a"/><path d="M16 12 Q32 30 48 12" stroke="#c0392b" stroke-width="3.5" fill="none"/><circle cx="32" cy="22.5" r="5.5" fill="#888" stroke="#3b2a1a" stroke-width="2"/></svg></span><span class="atl">ATACAR</span></button>
 <button id="boomBtn" class="hidden" aria-label="Bumerangue especial"><span class="bi">🪃</span><span class="bl" id="boomLbl">ESPECIAL</span></button>
-<div id="handPanel" class="hidden"><div class="hp-t">🃏 Escolha sua carta</div><div class="hp-s">Uma carta por rodada. Carta de defesa: ela fica ativa e você ataca com a pedrinha.</div><div id="handCards"></div></div>
+<div id="handPanel" class="hidden"><div class="hp-t">🃏 Escolha sua carta</div><div class="hp-s">Uma carta por rodada. Carta de defesa: ativa na hora e você ataca com a pedrinha.</div><div id="handCards"></div></div>
 <div id="boomPanel" class="hidden">
   <div class="bp-t">🪃 Gire o bumerangue!</div>
   <div class="bp-s">Farofe o dedo para os lados aqui embaixo para ele acelerar! O giro vai caindo aos poucos, então gire rápido e ataque rápido. Quanto mais giro, mais curva.</div>
@@ -1048,7 +1048,10 @@ function hostPick(p,i){const s=HS.s;
   if(s.phase!=='shooting'||s.current!==p.slot||s.animating||p.pickLocked||s.training)return;
   i=Math.floor(+i);if(!(i>=-1&&i<(p.hand||[]).length))return;
   if(i<0){p.pick=-1;p.shot='pedrinha';p.pickDef=null;}
-  else{const k=p.hand[i];p.pick=i;if(DEFENSES[k]){p.shot='pedrinha';p.pickDef=k;}else{p.shot=k;p.pickDef=null;}}
+  else{const k=p.hand[i];
+    if(DEFENSES[k]){p.hand.splice(i,1);p.pick=-1;p.pickLocked=true;p.shot='pedrinha';p.pickDef=k;applyDefense(p,k);
+      s.defFx={slot:p.slot,key:k,n:((s.defFx&&s.defFx.n)||0)+1};hlog(`${DEFENSES[k].icon} ${p.name} ativou ${DEFENSES[k].name}`);}
+    else{p.pick=i;p.shot=k;p.pickDef=null;}}
   hbroadcast();}
 function hostFire(p,yaw,pitch,power,boom,spin){
   const s=HS.s;
@@ -1080,12 +1083,12 @@ function hostFire(p,yaw,pitch,power,boom,spin){
   for(const k of Object.keys(byT).map(Number)){
     const t=s.players[k];if(!t.alive)continue;let{dmg,f}=byT[k];const[cx,cz]=CP(k);let armorHit=false;
     if(k!==p.slot){
-      const ex=r.explosions.find(e=>e.f===f&&e.direct===k)||r.explosions.find(e=>e.f===f);if(ex&&ex.direct===k)ex.reflect=true;
+      const ex=r.explosions.find(e=>e.f===f&&e.direct===k)||r.explosions.find(e=>e.f===f);const markRf=()=>{if(ex&&ex.direct===k)ex.reflect=true;};
       const from=ex?[ex.x,Math.max(ex.y,60),ex.z]:[cx,CH,cz],ctx={s,r,notes,rad:sh.radius,shooter:p};
-      if(t.bat>0){t.bat--;const others=s.players.filter(q=>q.alive&&q.slot!==k&&q.slot!==p.slot);const v=others.length?others[Math.floor(Math.random()*others.length)]:p;
+      if(t.bat>0){t.bat--;markRf();const others=s.players.filter(q=>q.alive&&q.slot!==k&&q.slot!==p.slot);const v=others.length?others[Math.floor(Math.random()*others.length)]:p;
         r.events.push({f,type:'bat',slot:k});r.texts.push({f,x:cx,y:CH+110,z:cz,txt:'⚾ Rebatida!',c:'#ffe066'});notes.push(`⚾ ${t.name} rebateu para ${v.name}`);
         rdDeliver(ctx,v,t,dmg,f,from,'bat',1);continue;}
-      if(t.mirror>0){t.mirror--;r.events.push({f,type:'mirror',slot:k});r.texts.push({f,x:cx,y:CH+110,z:cz,txt:'🪞 Refletiu!',c:'#e0fbfc'});notes.push(`🪞 ${t.name} refletiu de volta para ${p.name}`);
+      if(t.mirror>0){t.mirror--;markRf();r.events.push({f,type:'mirror',slot:k});r.texts.push({f,x:cx,y:CH+110,z:cz,txt:'🪞 Refletiu!',c:'#e0fbfc'});notes.push(`🪞 ${t.name} refletiu de volta para ${p.name}`);
         rdDeliver(ctx,p,t,dmg,f,from,'mirror',1);continue;}
       if(t.shield>0){t.shield--;r.events.push({f,type:'shield',slot:k});r.texts.push({f,x:cx,y:CH+110,z:cz,txt:'🛡️ Bloqueou!',c:'#bde0fe'});notes.push(`🛡️ ${t.name} bloqueou`);continue;}
       if(t.umbrella>0&&byT[k].desc>=UMB_DESC){t.umbrella--;r.events.push({f,type:'umbrella',slot:k});r.texts.push({f,x:cx,y:CH+160,z:cz,txt:'⛱️ Bloqueou!',c:'#ffd6e0'});notes.push(`⛱️ ${t.name} se protegeu do tiro de cima`);continue;}
@@ -1258,6 +1261,9 @@ function applyState(s,fromAnim){
   if((!prev||prev.phase!=='auction')&&s.phase==='auction'){sfx('coin');if(isDoubleRound(s.round)&&(!prev||prev.round!==s.round))bigAlert('dmg','⚡ ATAQUE DUPLO! ⚡',`Rodada ${s.round}: cada disparo sai DUAS vezes, um atrás do outro`,'alarm');}
   bidOutcome(prev,s);
   WX=s.weather||null;wxNotify(prev,s);
+  if(s.defFx&&prev&&(!prev.defFx||prev.defFx.n!==s.defFx.n)&&s.world){const d=s.defFx,it=DEFENSES[d.key],pl=s.players[d.slot];
+    if(it&&pl){flash(`${it.icon} ${d.slot===me?'':pl.name+': '}${it.name} ativado!`);const[cx,cz]=CP(d.slot);addText(cx,CH+230,cz,`${it.icon} ${it.name}!`,'#9be7ff',{cls:'big',life:1.8});
+      ({escudo:shieldFx,espelho:mirrorFx,guarda:umbFx,taco:batFx,armadura:clangFx,vida:i=>{addText(cx,CH+60,cz,'+60 ❤️','#7CFC8A',{cls:'big',life:1.8});sfx('ping');}})[d.key]?.(d.slot);}}
   if(s.frozenTurn&&!(prev&&prev.frozenTurn&&prev.current===s.current)){const fp=s.players[s.current];setTimeout(()=>{flash(s.current===me?'❄️ Você está congelado!':`❄️ ${fp?fp.name:''} congelado!`);sfx('ice');const c=castles[s.current];if(c)c.freezeT=performance.now()/1000;},250);}
   if(s.phase==='tiebreak'&&tieShown!==s.tieKey){tieShown=s.tieKey;showTieFx();}
   const tk=s.phase==='shooting'?`${s.round}:${s.turnIdx}:${s.current}:${s.shotNo}`:'';
@@ -1367,7 +1373,7 @@ function updateUI(){
     if(S.frozenTurn)tp.textContent=S.current===me?'❄️ Você está congelado e perdeu a vez!':`❄️ ${cp?cp.name:''} está congelado e perdeu a vez!`;
     else if(S.animating||anim)tp.textContent=`💥 ${cp?cp.name:''} atirou!${shotCountTxt(cp)}`;
     else if(S.current===me){const esh=boomMode?SHOTS.bumerangue:sh,dk=!boomMode&&cp.pickDef?DEFENSES[cp.pickDef]:null,cp2=!S.training&&!cp.pickLocked&&cp.hand&&cp.hand.length&&!boomMode;
-      tp.textContent=`🎯 SUA VEZ!${dk?' · '+dk.icon+' '+dk.name+' + ⚪':esh?' · '+esh.icon+' '+esh.name:''}${shotCountTxt(cp)}${cp2?' · 🃏 trocar':''}`;tp.classList.add('mine');tp.classList.toggle('canPick',!!cp2);}
+      tp.textContent=`🎯 SUA VEZ!${dk?' · '+dk.icon+' ativo · ⚪ Pedrinha':esh?' · '+esh.icon+' '+esh.name:''}${shotCountTxt(cp)}${cp2?' · 🃏 trocar':''}`;tp.classList.add('mine');tp.classList.toggle('canPick',!!cp2);}
     else tp.textContent=`⏳ Vez de ${cp?cp.name:'?'}${sh?' · '+sh.icon+' '+sh.name:''}${shotCountTxt(cp)}${cp&&!cp.connected?' (reconectando...)':''}`;
     show('turnPill',true);
   }else if(ph==='auction'){tp.textContent='🔨 Leilão em andamento';show('turnPill',true);}
@@ -2543,7 +2549,7 @@ function boomTxt(){return 'GIRANDO';}
 // ===== 🃏 mão de cartas: escolher qual jogar nesta vez =====
 let pickOpen=false,handKey='';
 function renderHand(){const mp=S.players[me];if(!mp)return;const hk=(mp.hand||[]).join(',')+'|'+mp.pick;if(hk===handKey)return;handKey=hk;
-  const card=(i,k)=>{const it=ITEMS[k],t=TIERS[it.tier];return`<button class="hcard${mp.pick===i?' on':''}" data-i="${i}" style="--t:${t.color}"><span class="hi">${it.icon}</span><b>${it.name}</b><small>${it.def?'ativa defesa + ⚪':'💥'+it.dmg+(it.split?'×'+(it.splitN||3):'')}</small></button>`;};
+  const card=(i,k)=>{const it=ITEMS[k],t=TIERS[it.tier];return`<button class="hcard${mp.pick===i?' on':''}" data-i="${i}" style="--t:${t.color}"><span class="hi">${it.icon}</span><b>${it.name}</b><small>${it.def?'ativa agora + ⚪':'💥'+it.dmg+(it.split?'×'+(it.splitN||3):'')}</small></button>`;};
   $('handCards').innerHTML=card(-1,'pedrinha')+(mp.hand||[]).map((k,i)=>card(i,k)).join('');
   $('handCards').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{act({t:'pick',i:+b.dataset.i});pickOpen=false;handKey='';sfx('tick');updateUI();});}
 $('turnPill').addEventListener('click',()=>{const mp=S&&S.players[me];if(!mp||S.training||!canAim()||mp.pickLocked||!mp.hand||!mp.hand.length||boomMode)return;pickOpen=true;handKey='';updateUI();});
