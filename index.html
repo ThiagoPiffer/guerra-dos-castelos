@@ -133,6 +133,9 @@ details ul{padding-left:18px;margin:6px 0}
 #atkBtn::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:4px solid #ffd166;animation:atkR 1.15s ease-out infinite;pointer-events:none}
 @keyframes atkP{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.1)}}
 @keyframes atkR{0%{opacity:.9;transform:scale(.9)}100%{opacity:0;transform:scale(1.45)}}
+#edgeRot{position:fixed;top:0;bottom:0;width:70px;z-index:13;pointer-events:none;display:flex;align-items:center;justify-content:center;font-size:44px;color:#fff;text-shadow:0 0 10px #000}
+#edgeRot.r{right:0;background:linear-gradient(270deg,rgba(255,209,102,.55),transparent)}#edgeRot.l{left:0;background:linear-gradient(90deg,rgba(255,209,102,.55),transparent)}#edgeRot.l span{transform:scaleX(-1)}
+#edgeRot span{animation:boomSpin 1.2s linear infinite;display:inline-block}#edgeRot.l span{animation-direction:reverse}
 #aimAnchor{position:fixed;left:0;top:0;width:0;height:0;z-index:14;pointer-events:none}
 #aimAnchor .ring{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:3px dashed rgba(255,255,255,.75);background:rgba(255,255,255,.14);box-shadow:0 0 10px rgba(0,0,0,.35);transition:background .15s,border-color .15s,transform .15s}
 #aimAnchor .ring::after{content:'';position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:rgba(255,255,255,.85)}
@@ -309,6 +312,7 @@ th{font-size:12px;color:#7a5c3e}
   <div class="trow"><button class="small" id="trMap">🎲 Mapa novo</button><button class="small" id="trExit">🚪 Sair do treino</button></div>
 </div></div>
 <div id="aimInfo" class="hidden"></div>
+<div id="edgeRot" class="hidden"><span>⟳</span></div>
 <div id="aimAnchor" class="hidden"><div class="ln"></div><div class="ring"></div><div class="lbl">volte aqui para cancelar</div></div>
 <div id="feed"></div>
 <canvas id="mini" class="hidden" width="300" height="300"></canvas>
@@ -2599,6 +2603,7 @@ function anchorUpd(x,y){const el=$('aimAnchor');
   const c=aiming.power<0.08;el.classList.toggle('cancel',c);el.lastElementChild.textContent=c?'soltando aqui: cancela':'volte aqui para cancelar';}
 function updAim(x,y){
   // força = só o quanto puxa para baixo; direção = deslocamento lateral, fino e linear (≈0,1° por pixel)
+  aiming.x=x;aiming.y=y;
   const M=maxDrag(),dx=x-aiming.sx,dy=y-aiming.sy;
   aiming.power=Math.max(0,Math.min(1,(dy-4)/M));
   const ex=Math.abs(dx)<6?0:dx-Math.sign(dx)*6;
@@ -2617,7 +2622,7 @@ const pdist=()=>{const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0]
 cv.addEventListener('pointerdown',e=>{ensureAudio();ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId);}catch(x){}
   if(ptrs.size===2){pinch={d:pdist(),z:ZOOM};hadPinch=true;if(aiming){aiming=null;show('aimInfo',false);sendAim(true);}return;}
   if(ptrs.size>2||!canAim())return;hadPinch=false;
-  if(armed){aiming={sx:e.clientX,sy:e.clientY,power:0,off:0};anchorUpd(e.clientX,e.clientY);}
+  if(armed){aiming={sx:e.clientX,sy:e.clientY,x:e.clientX,y:e.clientY,power:0,off:0};anchorUpd(e.clientX,e.clientY);}
   else{if(myAim.yaw===null)myAim.yaw=defaultYaw(me);viewDrag={sx:e.clientX,sy:e.clientY,yaw0:myAim.yaw,t0:VIEW_T};}});
 cv.addEventListener('pointermove',e=>{if(ptrs.has(e.pointerId))ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pinch&&ptrs.size>=2){setZoom(pinch.z*pinch.d/pdist());return;}
@@ -2752,6 +2757,11 @@ function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(0.05,(now-lastT)/1000),t=now/1000;lastT=now;
   if(anchorOn&&!aiming)anchorUpd();
+  // dedo encostado na borda da tela enquanto mira: o castelo vai girando para aquele lado (visão + mira)
+  {let k=0;if(aiming&&canAim()&&aiming.x!==undefined){const W=innerWidth,E=Math.max(46,W*0.12);if(aiming.x>W-E)k=(aiming.x-(W-E))/E;else if(aiming.x<E)k=-(E-aiming.x)/E;}
+    if(k){k=Math.sign(k)*Math.min(1,Math.abs(k));myAim.yaw+=Math.sign(k)*(0.15+0.6*Math.pow(Math.abs(k),1.2))*dt;updatePreview(currentAim());sendAim();
+      $('aimInfo').textContent=`↻ girando… Força ${Math.round(aiming.power*100)}%`;show('aimInfo',true);}
+    const er=$('edgeRot');if(k){er.className=k>0?'r':'l';er.style.opacity=(0.45+0.55*Math.abs(k)).toFixed(2);}else if(er.className!=='hidden')er.className='hidden';}
   if(holdRot&&canAim()){const ht=(now-holdT0)/1000;if(ht>0.3){myAim.yaw+=holdRot*dt*(ht<1.2?0.06:Math.min(0.7,0.06+(ht-1.2)*0.6));sendAim();}}
   // 🪃 giro: o mesmo número comanda animação, som e (na mira) o bumerangue no estilingue
   if(boomMode){const B=boomMode;
