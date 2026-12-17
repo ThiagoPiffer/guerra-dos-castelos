@@ -153,10 +153,6 @@ details ul{padding-left:18px;margin:6px 0}
 .bp-arrows{position:absolute;inset:0;display:flex;justify-content:space-between;align-items:center;padding:0 12px;font-size:24px;color:#ffc300;pointer-events:none;font-weight:900}
 .bp-arrows span{animation:bpA 1s ease-in-out infinite}.bp-arrows span:first-child{animation-name:bpL}
 @keyframes bpA{0%,100%{transform:translateX(0);opacity:.5}50%{transform:translateX(8px);opacity:1}}@keyframes bpL{0%,100%{transform:translateX(0);opacity:.5}50%{transform:translateX(-8px);opacity:1}}
-.bp-meter{position:relative;height:24px;border:3px solid #ffc300;border-radius:12px;background:#1a0630;overflow:hidden}
-.bp-meter::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:#ffc300;opacity:.6}
-#bpBar{position:absolute;top:0;bottom:0;left:50%;width:0;background:linear-gradient(90deg,#9d4edd,#ffc300)}
-#bpPct{position:relative;font-size:13px;line-height:18px;font-weight:900;text-shadow:0 1px 2px #000;z-index:1}
 .bp-row{display:flex;gap:10px;justify-content:center;margin-top:9px}
 #bpOk{background:#2bb673;color:#fff;border:3px solid #145c39;font-weight:900;padding:8px 22px;border-radius:12px;font-size:16px;box-shadow:0 4px 0 #145c39}
 #bpCancel{background:#eee;color:#3b2a1a;border:3px solid #3b2a1a;border-radius:12px;padding:6px 12px;font-weight:bold}
@@ -324,9 +320,8 @@ th{font-size:12px;color:#7a5c3e}
 <button id="boomBtn" class="hidden" aria-label="Bumerangue especial"><span class="bi">🪃</span><span class="bl" id="boomLbl">ESPECIAL</span></button>
 <div id="boomPanel" class="hidden">
   <div class="bp-t">🪃 Gire o bumerangue!</div>
-  <div class="bp-s">Deslize o dedo para os lados aqui embaixo. Quanto mais giro, mais ele faz curva para o lado que você girou. Não dá para desfazer!</div>
-  <div id="bpZone"><svg id="bpBoom" viewBox="-60 -60 120 120"><g id="bpG"><path d="M-52 14 Q-30 -26 0 -22 Q30 -26 52 14 L40 24 Q22 -6 0 -6 Q-22 -6 -40 24 Z" fill="#7b2cbf" stroke="#ffc300" stroke-width="3.5" stroke-linejoin="round"/><path d="M-52 14 L-40 24 L-35 17 L-46 8 Z M52 14 L40 24 L35 17 L46 8 Z" fill="#ffc300"/><circle cx="0" cy="-14" r="6.5" fill="#ffc300" stroke="#3c096c" stroke-width="2"/></g></svg><div class="bp-arrows"><span>◀◀</span><span>▶▶</span></div></div>
-  <div class="bp-meter"><i id="bpBar"></i><b id="bpPct">deslize para girar</b></div>
+  <div class="bp-s">Deslize o dedo para os lados aqui embaixo e sinta ele acelerar. Quanto mais giro, mais curva. Não dá para desfazer!</div>
+  <div id="bpZone"><svg id="bpBoom" viewBox="-60 -60 120 120"><circle id="bpGlow" r="56" fill="none" stroke="#ffc300" stroke-width="3" opacity="0"/><use id="bpGh2" href="#bpG" opacity="0"/><use id="bpGh1" href="#bpG" opacity="0"/><g id="bpG"><path d="M-52 14 Q-30 -26 0 -22 Q30 -26 52 14 L40 24 Q22 -6 0 -6 Q-22 -6 -40 24 Z" fill="#7b2cbf" stroke="#ffc300" stroke-width="3.5" stroke-linejoin="round"/><path d="M-52 14 L-40 24 L-35 17 L-46 8 Z M52 14 L40 24 L35 17 L46 8 Z" fill="#ffc300"/><circle cx="0" cy="-14" r="6.5" fill="#ffc300" stroke="#3c096c" stroke-width="2"/></g></svg><div class="bp-arrows"><span>◀◀</span><span>▶▶</span></div></div>
   <div class="bp-row"><button id="bpCancel">✖ Usar meu tiro</button><button id="bpOk">Pronto ➜</button></div>
 </div>
 <div id="aimCtl" class="hidden">
@@ -379,7 +374,7 @@ th{font-size:12px;color:#7a5c3e}
         <li>❄️ <b>Congelado:</b> se for congelado antes de jogar, perde a vez nesta rodada. Se já tinha jogado, fica fora do próximo leilão e perde a vez na próxima rodada.</li>
         <li>🤖 <b>Bots:</b> o anfitrião pode adicionar bots na sala de espera para testar ou completar a partida. Eles dão lances e atiram sozinhos (e erram um pouquinho).</li>
         <li>⛈️ <b>Clima raro:</b> às vezes o céu escurece e chega um evento na rodada seguinte (dura uma rodada): 🌧️ <b>Tempestade</b> (uma faixa de chuva que ninguém consegue enxergar através), 🌪️ <b>Tornado</b> (o tiro que passa nele dá uma volta inteira e segue) ou ☄️ <b>Chuva de meteoros</b> (cai 2,5× o número de jogadores; cada meteoro dá o dano do Meteoro).</li>
-        <li>🪃 <b>Bumerangue (especial):</b> todo mundo tem 1, de uso único, no lugar de um ataque (não vale na rodada de ataque duplo). Primeiro você gira ele deslizando para os lados (quanto mais giro, mais curva para aquele lado; não dá pra desfazer), depois mira normal. O vento age normal. Em cheio bate 3 vezes, 25 de dano cada: tun, tun, tun!</li>
+        <li>🪃 <b>Bumerangue (especial):</b> todo mundo tem 1, de uso único, no lugar de um ataque (não vale na rodada de ataque duplo). Primeiro você gira ele deslizando para os lados, sem ver quanto girou: quanto mais giro, mais curva para aquele lado (não dá pra desfazer). Depois mira normal, mas a linha da mira não mostra a curva: é na sorte! O vento age normal. Em cheio bate 3 vezes, 25 cada, e o ângulo vale igual aos outros tiros (amarelo +50%, crítico x2, cinza -25%): tun, tun, tun!</li>
         <li>⛱️ <b>Guarda-chuva:</b> por 2 rodadas bloqueia todo tiro que cai de cima (40° ou mais); só tiro reto passa. Também segura os meteoros.</li>
         <li>🔁 <b>Tiro devolvido:</b> se seu tiro for refletido ou rebatido pra alguém (ou pra você), as defesas de quem recebe também contam.</li>
         <li>🏹 <b>Chuva de Flechas:</b> no alto do voo vira 10 flechas espalhadas numa área enorme, 3 de dano cada; o vento empurra como no ovo.</li>
@@ -466,9 +461,9 @@ const SHOTS={
   caracol:{tier:2,name:'Caracol Envenenado',icon:'🐌',dmg:16,radius:55,poison:true,desc:'Envenena: na próxima vez do alvo, a mira dele fica tremendo.'},
   meteoro:{tier:4,name:'Meteoro',icon:'☄️',dmg:55,radius:130,windMul:0.3,desc:'Devastador e pesado. Quase não sente o vento.'},
   missil: {tier:4,name:'Míssil',icon:'🚀',dmg:45,radius:75,windMul:0,speed:1.12,desc:'Mais rápido e imune ao vento.'},
-  bumerangue:{tier:6,name:'Bumerangue',icon:'🪃',dmg:25,radius:45,special:true,multi:3,curve:true,noCrater:true,desc:'Especial de uso único: todo mundo tem 1 (não vale no ataque duplo). Gire deslizando para os lados: quanto mais giro, mais curva para o lado que você girou. Em cheio bate 3 vezes (25 cada).'},
+  bumerangue:{tier:6,name:'Bumerangue',icon:'🪃',dmg:25,radius:45,special:true,multi:3,curve:true,noCrater:true,desc:'Especial de uso único: todo mundo tem 1 (não vale no ataque duplo). Gire deslizando para os lados (sem saber quanto girou!): quanto mais giro, mais curva para o lado que você girou. Em cheio bate 3 vezes (25 cada, e o ângulo conta: amarelo +50%, crítico x2, cinza -25%).'},
 };
-const BOOM_CURVE=270,BOOM_GAP=16;
+const BOOM_CURVE=324,BOOM_GAP=16;
 const DEFENSES={
   escudo:  {tier:5,def:true,name:'Escudo',icon:'🛡️',desc:'Bloqueia totalmente o próximo ataque que acertar você.'},
   vida:    {tier:5,def:true,name:'Vida',icon:'❤️',desc:'Recupera 60 de vida na hora.'},
@@ -590,13 +585,13 @@ function simulate(slot,yaw,pitch,power,wind,key,alive,spin){
     if(end.type==='boom'&&end.direct>=0&&sh.multi){const hv=Math.hypot(vx,vz)||1,bx=-vx/hv,bz=-vz/hv,P=pts[pts.length-1];
       for(let k=1;k<=(sh.multi-1)*BOOM_GAP;k++){const u=Math.sin(Math.PI*(k%BOOM_GAP)/BOOM_GAP);pts.push([R(P[0]+bx*55*u),R(P[1]+80*u),R(P[2]+bz*55*u)]);}extra=(sh.multi-1)*BOOM_GAP;}
     paths.push({f0:pr.f0,pts});
-    if(end.type==='boom'){const ds=Math.round(end.desc),tag=sh.multi?'':ds>=CRIT_DESC&&end.direct>=0?'crit':ds>=HIGH_DESC?'high':ds<LOW_DESC?'low':'';
+    if(end.type==='boom'){const ds=Math.round(end.desc),tag=ds>=CRIT_DESC&&end.direct>=0?'crit':ds>=HIGH_DESC?'high':ds<LOW_DESC?'low':'';
       explosions.push({f,x:R(end.x),y:R(end.y),z:R(end.z),rad:Math.round(sh.radius*(ds>=HIGH_DESC?HIGH_RADIUS:1)),direct:end.direct,desc:ds,tag});}
     maxF=Math.max(maxF,f+extra);
   }
   const hits=[];
   for(const e of explosions)for(const c of alive){
-    if(sh.multi&&e.direct===c){for(let k=0;k<sh.multi;k++)hits.push({slot:c,dmg:sh.dmg,f:e.f+k*BOOM_GAP,tag:'',desc:e.desc||0});continue;}
+    if(sh.multi&&e.direct===c){const mu=e.tag==='crit'?2:e.tag==='high'?1.5:e.tag==='low'?LOW_DMG:1;for(let k=0;k<sh.multi;k++)hits.push({slot:c,dmg:Math.round(sh.dmg*mu),f:e.f+k*BOOM_GAP,tag:e.tag,desc:e.desc||0});continue;}
     let dmg=0;
     if(e.direct===c)dmg=sh.dmg;
     else{const d=distBox(e.x,e.y,e.z,c);if(d<=PR)dmg=sh.dmg;else if(d<e.rad)dmg=Math.round(sh.dmg*0.75*(1-d/e.rad));}
@@ -1246,7 +1241,7 @@ function startAnim(r,s){
   anim={r,f:0,t0:performance.now(),trig:new Set(),ttrig:new Set(),etrig:new Set(),ctrig:new Set(),meshes,lastBoom:null,trailTick:0};
   if(r.paths[0])lastPaths[r.shooter]=r.paths[0].pts;
   if(S)S.animating=true;remoteAim=null;aiming=null;show('aimInfo',false);
-  if(r.shower){sfx('thunder');flash('☄️ Chuva de meteoros!');}else shotLaunch(r.key);if(r.key==='bumerangue'){const sp=S&&S.players[r.shooter];flash(`🪃 ${r.shooter===me?'Seu':sp?sp.name+':':''} BUMERANGUE!`);}anim.fly=shotFlight(r.key);updateUI();
+  if(r.shower){sfx('thunder');flash('☄️ Chuva de meteoros!');}else shotLaunch(r.key);if(r.key==='bumerangue'){const sp=S&&S.players[r.shooter];flash(`🪃 ${r.shooter===me?'Seu':sp?sp.name+':':''} BUMERANGUE!`);}anim.fly=shotFlight(r.key,r.spin);updateUI();
 }
 function endAnim(){
   if(!anim)return;const a=anim;anim=null;if(a.fly)a.fly.stop();
@@ -1817,7 +1812,7 @@ function shotLaunch(key){
   }
 }
 // som contínuo do voo: devolve controle de volume/proximidade
-function shotFlight(key){
+function shotFlight(key,spin){
   if(!AC||!NOISE||!SFX_ON)return null;sndBufs();const t=AC.currentTime,master=AC.createGain();master.gain.value=0.0001;master.connect(AC.destination);
   const nodes=[];const loopN=(buf,ft,f,q,vol,lfo)=>{const n=SB.noise(buf,true),fl=SB.filt(ft,f,q),g=AC.createGain();g.gain.value=vol;n.connect(fl);fl.connect(g);g.connect(master);n.start(t,Math.random());nodes.push(n);
     if(lfo){const o=AC.createOscillator(),og=AC.createGain();o.frequency.value=lfo.rate;og.gain.value=lfo.depth;o.connect(og);og.connect(lfo.on==='gain'?g.gain:fl.frequency);o.start(t);nodes.push(o);}return{fl,g};};
@@ -1832,7 +1827,7 @@ function shotFlight(key){
   case 'missil':loopN(null,'bandpass',2600,.7,0.9);osc('sawtooth',105,0.05);loopN(null,'highpass',6000,.5,0.25);break;
   case 'bomba':loopN(CRACKLE,'highpass',3500,.7,0.8);loopN(null,'highpass',5500,.6,0.25);loopN(null,'bandpass',700,1,0.35);break;
   case 'ovo':osc('sine',950,0.14,{rate:7,depth:40});loopN(null,'bandpass',800,1.2,0.4);break;
-  case 'bumerangue':loopN(null,'bandpass',1100,2.5,1.4,{rate:16,depth:0.9,on:'gain'});loopN(null,'bandpass',500,1.5,0.5,{rate:16,depth:300,on:'freq'});break;
+  case 'bumerangue':{const rt=7+Math.abs(spin||0)*14;loopN(null,'bandpass',1100,2.5,1.4,{rate:rt,depth:0.9,on:'gain'});loopN(null,'bandpass',500,1.5,0.5,{rate:rt,depth:300,on:'freq'});break;}
   default:loopN(null,'bandpass',750,1.1,0.8,{rate:2.2,depth:180,on:'freq'});
   }
   const base=key==='pedrinha'?0.08:key==='meteoro'?0.22:0.16;
@@ -1871,6 +1866,7 @@ function ensureAudio(){try{if(!AC){AC=new(window.AudioContext||window.webkitAudi
 function sfx(type,arg){
   if(!AC||!NOISE||!SFX_ON)return;const t=AC.currentTime;
   if(type==='tun'){sndBufs();const k=1-(arg||0)*0.06;SB.tone('sine',190*k,82*k,t,0.32,0.75);SB.tone('triangle',380*k,170*k,t,0.12,0.22);SB.burst(t,'lowpass',1600,250,1,0.4,0.002,0.09);SB.burst(t,'bandpass',700,300,3,0.25,0.005,0.2);return;}
+  if(type==='vum'){sndBufs();const v=Math.max(0,Math.min(1,arg||0));SB.burst(t,'bandpass',240+v*520,150+v*260,1.4,0.22+v*0.2,0.025,0.1+0.12*(1-v));SB.tone('sine',80+v*70,58+v*45,t,0.13,0.16+v*0.08);return;}
   if(type==='boomspin'){sndBufs();const v=Math.max(0,Math.min(1,arg||0));SB.burst(t,'bandpass',500+v*1800,300+v*900,2,0.18+v*0.12,0.02,0.22);SB.tone('sine',220+v*500,300+v*700,t,0.05,0.18);return;}
   const g=AC.createGain();g.connect(AC.destination);
   if(type==='launch'||type==='boom'){
@@ -2464,7 +2460,7 @@ function updatePreview(aim){
   const key=[effShot(),boomSigned().toFixed(3),aim.yaw.toFixed(4),aim.pitch.toFixed(4),aim.power.toFixed(4),(WORLD.craters||[]).length,S.players.map(p=>p.smoke?1:0).join(''),WX?WX.type+WX.stage:''].join('|');
   if(key!==prevKey){prevKey=key;
     const alive=S.players.filter(p=>p.alive&&(!p.smoke||p.slot===me)).map(p=>p.slot);
-    const r=simulate(me,aim.yaw,aim.pitch,Math.max(0.05,aim.power),{a:0,f:0},effShot(),alive,boomSigned());
+    const r=simulate(me,aim.yaw,aim.pitch,Math.max(0.05,aim.power),{a:0,f:0},effShot(),alive,0);
     const arr=prevGeo.attributes.position;let n=0;const rb=rainBand(),L0=CP(me),inR=rb&&Math.abs(bandDist(rb,L0[0],L0[1]))<rb.w/2;let blocked=false;
     for(const pth of r.paths)for(let i=2;i<pth.pts.length&&n<PREV_MAX;i+=2){const q=pth.pts[i];if(rb&&!inR&&Math.abs(bandDist(rb,q[0],q[2]))<rb.w/2){blocked=true;break;}arr.setXYZ(n++,q[0],q[1],q[2]);}
     if(blocked)r.explosions.length=0;
@@ -2507,13 +2503,11 @@ let boomMode=null,bpAng=0;
 const boomSigned=()=>boomMode?boomMode.spin*(boomMode.dir||0):0;
 function effShot(){const p=S&&S.players[me];if(!p)return null;return boomMode?'bumerangue':p.shot;}
 function boomAvail(){const p=S&&S.players[me];return !!(p&&p.shot&&p.shot!=='bumerangue'&&(S.training||(p.boom&&!isDoubleRound(S.round))));}
-function boomTxt(){const v=Math.round((boomMode?boomMode.spin:0)*100);return !boomMode||!boomMode.dir||v===0?'sem giro':`${boomMode.dir>0?'↻ direita':'↺ esquerda'} ${v}%`;}
-function boomOpen(auto){if(!canAim())return;if(armed)setArmed(false);boomMode={phase:'spin',spin:0,dir:0,auto:!!auto,drag:null};prevKey='';boomRender();sfx('tick');updateUI();}
+function boomTxt(){return 'GIRANDO';}
+function boomOpen(auto){if(!canAim())return;if(armed)setArmed(false);boomMode={phase:'spin',spin:0,dir:0,auto:!!auto,drag:null,vis:0,ang:0,nextVum:0};prevKey='';boomRender();sfx('tick');updateUI();}
 function boomClose(){if(!boomMode)return;boomMode=null;prevKey='';show('boomPanel',false);}
-function boomRender(){if(!boomMode)return;const v=boomMode.spin,d=boomMode.dir,b=$('bpBar');
-  b.style.width=(v*50)+'%';b.style.left=d<0?(50-v*50)+'%':'50%';b.style.background=d<0?'linear-gradient(270deg,#9d4edd,#ffc300)':'linear-gradient(90deg,#9d4edd,#ffc300)';
-  $('bpPct').textContent=d?`${d>0?'↻ curva para a direita':'↺ curva para a esquerda'} · ${Math.round(v*100)}%${v>=1?' MÁXIMO!':''}`:'deslize para girar';
-  show('bpCancel',!boomMode.dir&&!boomMode.auto);$('bpOk').textContent=d?'Pronto ➜':'Sem giro ➜';}
+function boomRender(){if(!boomMode)return;
+  show('bpCancel',!boomMode.dir&&!boomMode.auto);$('bpOk').textContent='Pronto ➜';}
 (function boomInput(){const Z=$('boomPanel');
   Z.addEventListener('pointerdown',e=>{if(!boomMode||boomMode.phase!=='spin'||e.target.closest('button'))return;ensureAudio();try{Z.setPointerCapture(e.pointerId);}catch(x){}
     boomMode.drag={id:e.pointerId,sx:e.clientX,lx:e.clientX,lt:performance.now(),add:0};});
@@ -2521,7 +2515,7 @@ function boomRender(){if(!boomMode)return;const v=boomMode.spin,d=boomMode.dir,b
     if(!B.dir&&Math.abs(e.clientX-D.sx)>14){B.dir=Math.sign(e.clientX-D.sx);}
     if(B.dir&&Math.sign(dx)===B.dir&&B.spin<1){const W=Math.max(260,Z.clientWidth),sp=Math.abs(dx)/dtm,boost=Math.abs(dx)/W*0.9*Math.max(0.6,Math.min(2,sp/0.8));
       B.spin=Math.min(1,B.spin+boost);D.add+=boost;boomRender();}});
-  const up=e=>{const B=boomMode;if(!B||!B.drag||B.drag.id!==e.pointerId)return;if(B.drag.add>0.01)sfx('boomspin',B.spin);B.drag=null;};
+  const up=e=>{const B=boomMode;if(!B||!B.drag||B.drag.id!==e.pointerId)return;B.drag=null;};
   Z.addEventListener('pointerup',up);Z.addEventListener('pointercancel',up);
   $('bpOk').onclick=()=>{if(!boomMode)return;boomMode.phase='aim';if(!boomMode.dir)boomMode.spin=0;prevKey='';sfx('creak');updateUI();};
   $('bpCancel').onclick=()=>{if(boomMode&&!boomMode.dir)boomClose();updateUI();};
@@ -2699,7 +2693,13 @@ function loop(now){
   const dt=Math.min(0.05,(now-lastT)/1000),t=now/1000;lastT=now;
   if(anchorOn&&!aiming)anchorUpd();
   if(holdRot&&canAim()){const ht=(now-holdT0)/1000;if(ht>0.3){myAim.yaw+=holdRot*dt*(ht<1.2?0.06:Math.min(0.7,0.06+(ht-1.2)*0.6));sendAim();}}
-  if(boomMode&&boomMode.phase==='spin'){const sg=boomSigned();bpAng+=dt*(sg?Math.sign(sg)*(500+Math.abs(sg)*2600):0);const gq=$('bpG');if(gq)gq.setAttribute('transform',`rotate(${(sg?bpAng:Math.sin(t*2)*12).toFixed(1)})`);}
+  if(boomMode&&boomMode.phase==='spin'){const B=boomMode,sg=boomSigned(),tg=sg?Math.sign(sg)*(260+Math.pow(Math.abs(sg),0.8)*3000):0;
+    B.vis+=(tg-B.vis)*Math.min(1,dt*1.6);B.ang+=B.vis*dt;const av=Math.abs(B.vis),k=Math.min(1,av/3000),sgn=B.vis<0?-1:1;
+    const rot=av<5?Math.sin(t*2)*12:B.ang;$('bpG').setAttribute('transform',`rotate(${rot.toFixed(1)}) scale(${(1+k*0.12).toFixed(3)})`);
+    $('bpGh1').setAttribute('transform',`rotate(${(rot-sgn*(8+k*22)).toFixed(1)}) scale(${(1+k*0.12).toFixed(3)})`);$('bpGh1').setAttribute('opacity',(k*0.45).toFixed(2));
+    $('bpGh2').setAttribute('transform',`rotate(${(rot-sgn*(16+k*44)).toFixed(1)}) scale(${(1+k*0.12).toFixed(3)})`);$('bpGh2').setAttribute('opacity',(k*0.25).toFixed(2));
+    $('bpGlow').setAttribute('opacity',(k*0.8).toFixed(2));$('bpGlow').setAttribute('stroke-width',(2+k*6).toFixed(1));
+    if(av>40&&now>=B.nextVum){sfx('vum',k);B.nextVum=now+Math.max(85,Math.min(700,180/av*1000));}}
   let projs=[];
   if(anim){
     anim.f+=dt*60;const f=anim.f;
