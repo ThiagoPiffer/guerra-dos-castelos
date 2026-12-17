@@ -99,6 +99,11 @@ details ul{padding-left:18px;margin:6px 0}
 #mini{position:fixed;right:8px;top:max(8px,env(safe-area-inset-top));z-index:9;width:150px;height:150px;border:3px solid #3b2a1a;border-radius:14px;background:#3b2a1a;pointer-events:none}
 #myShot{position:fixed;right:8px;bottom:8px;z-index:9;pointer-events:none;background:rgba(255,250,240,.95);border:3px solid #3b2a1a;border-radius:12px;padding:6px 10px;max-width:220px;font-size:12px}
 #myShot b{font-size:15px}
+#micHelp{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#micHelp.hidden{display:none}
+#micHelp .mh-in{background:#fffaf0;border:4px solid #3b2a1a;border-radius:16px;max-width:380px;padding:14px 16px;box-shadow:0 6px 0 #3b2a1a}
+#micHelp .mh-t{font-size:18px;font-weight:900;color:#3b2a1a;margin-bottom:8px}#micHelp .mh-b{font-size:14px;line-height:1.45;color:#3b2a1a}
+#micHelp .mh-r{display:flex;gap:10px;justify-content:flex-end;margin-top:12px}
 #voiceBox{position:fixed;right:8px;top:216px;z-index:31;display:flex;flex-direction:column;gap:6px;align-items:flex-end}
 #voiceBox button{font-size:14px;padding:7px 12px}
 #voiceBox .on{background:#06d6a0}
@@ -1684,11 +1689,32 @@ if(MQ_ON)mqStart(null);else show('roomsBox',false);
 // ================= VOZ =================
 const VOICE={stream:null,muted:false,calls:{},audios:{},an:{},failAt:{},blocked:false,myAn:null};
 function myPeer(){return net&&net.peer&&!net.peer.destroyed?net.peer:null;}
+const IS_IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const IN_APP=/FBAN|FBAV|Instagram|Line\/|WhatsApp|TikTok|Snapchat|; wv\)/i.test(navigator.userAgent);
+function micHelp(kind,detail){
+  const ios=IS_IOS,crios=/CriOS/.test(navigator.userAgent),fx=/FxiOS/.test(navigator.userAgent);
+  let t='🎤 Microfone bloqueado',b='';
+  if(kind==='noapi'){t='🎤 Este navegador não libera o microfone';b=ios?'Abra o jogo direto no <b>Safari</b>: toque em <b>⋯</b> ou no ícone de compartilhar e escolha <b>Abrir no Safari</b>. Navegadores de dentro de apps (WhatsApp, Instagram…) não deixam usar o microfone.':'Abra o jogo no Chrome ou no navegador padrão do celular.';}
+  else if(kind==='denied'){b=ios?(crios?'No iPhone: abra <b>Ajustes → Chrome</b> e ligue <b>Microfone</b>. Depois volte aqui e toque em <b>Tentar de novo</b>.':fx?'No iPhone: abra <b>Ajustes → Firefox</b> e ligue <b>Microfone</b>. Depois toque em <b>Tentar de novo</b>.':
+      'No Safari: toque em <b>aA</b> (na barra do endereço) → <b>Ajustes do Site</b> → <b>Microfone</b> → <b>Permitir</b>.<br>Ou: <b>Ajustes do iPhone → Apps → Safari → Microfone</b> → <b>Permitir</b> (ou Perguntar).<br>Depois toque em <b>Tentar de novo</b>.'):
+      'Toque no cadeado 🔒 ao lado do endereço → <b>Permissões</b> → <b>Microfone</b> → <b>Permitir</b>. Depois toque em <b>Tentar de novo</b>.';}
+  else if(kind==='busy'){t='🎤 O microfone está ocupado';b='Outro app está usando o microfone (ligação, WhatsApp, Discord, gravador…). Feche ou encerre a ligação e toque em <b>Tentar de novo</b>.';}
+  else if(kind==='nomic'){t='🎤 Nenhum microfone encontrado';b='Confira se o fone está bem conectado (ou desconecte o fone Bluetooth e tente pelo microfone do celular).';}
+  else b='Não deu para abrir o microfone'+(detail?` (${esc(detail)})`:'')+'. Toque em <b>Tentar de novo</b>.';
+  let m=$('micHelp');if(!m){m=document.createElement('div');m.id='micHelp';document.body.appendChild(m);}
+  m.innerHTML=`<div class="mh-in"><div class="mh-t">${t}</div><div class="mh-b">${b}</div><div class="mh-r"><button class="small" id="mhClose">Fechar</button><button class="small ok" id="mhRetry">🎤 Tentar de novo</button></div></div>`;
+  m.classList.remove('hidden');$('mhClose').onclick=()=>m.classList.add('hidden');$('mhRetry').onclick=()=>{m.classList.add('hidden');micOn();};}
 async function micOn(){
   if(LOCAL){flash('Sem voz no modo teste');return;}
-  ensureAudio();
-  try{VOICE.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false});}
-  catch(e){flash('🎤 Microfone bloqueado');return;}
+  if(!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)){micHelp('noapi');return;}
+  // pede o microfone já no toque (o iPhone só mostra a pergunta se for direto no toque)
+  const ask=c=>navigator.mediaDevices.getUserMedia({audio:c,video:false});
+  let st=null,err=null;
+  try{st=await ask({echoCancellation:true,noiseSuppression:true,autoGainControl:true});}catch(e){err=e;}
+  if(!st&&err&&!/NotAllowed|Security|PermissionDenied/i.test(err.name||'')){try{st=await ask(true);err=null;}catch(e){err=e;}}
+  if(!st){const n=(err&&err.name)||'';micHelp(/NotAllowed|Security|PermissionDenied/i.test(n)?(IN_APP&&IS_IOS?'noapi':'denied'):/NotReadable|TrackStart|Abort/i.test(n)?'busy':/NotFound|DevicesNotFound|Overconstrained/i.test(n)?'nomic':'other',n||String(err||''));return;}
+  VOICE.stream=st;ensureAudio();try{if(AC&&AC.state!=='running')AC.resume();}catch(e){}
+  setTimeout(()=>{try{if(AC&&AC.state!=='running')AC.resume();}catch(e){}unblockAudio();},400);
   VOICE.muted=false;
   try{const src=AC.createMediaStreamSource(VOICE.stream),an=AC.createAnalyser();an.fftSize=512;src.connect(an);VOICE.myAn={an,buf:new Uint8Array(512)};}catch(e){}
   for(const pid in VOICE.calls){const c=VOICE.calls[pid];delete VOICE.calls[pid];try{c.close();}catch(e){}}
