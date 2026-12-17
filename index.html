@@ -1166,7 +1166,7 @@ function startAnim(r,s){
   if(anim)endAnim();
   pendingS=s;
   const meshes=r.paths.map(()=>{const m=makeProj(r.key);m.visible=false;scene.add(m);return m;});
-  anim={r,t0:performance.now(),trig:new Set(),ttrig:new Set(),etrig:new Set(),ctrig:new Set(),meshes,lastBoom:null,trailTick:0};
+  anim={r,f:0,t0:performance.now(),trig:new Set(),ttrig:new Set(),etrig:new Set(),ctrig:new Set(),meshes,lastBoom:null,trailTick:0};
   if(r.paths[0])lastPaths[r.shooter]=r.paths[0].pts;
   if(S)S.animating=true;remoteAim=null;aiming=null;show('aimInfo',false);
   if(r.shower){sfx('thunder');flash('☄️ Chuva de meteoros!');}else shotLaunch(r.key);anim.fly=shotFlight(r.key);updateUI();
@@ -1891,7 +1891,11 @@ function buildWorld(w){
   Object.assign(sunL.shadow.camera,{left:-(w.R+350),right:w.R+350,top:w.R+350,bottom:-(w.R+350),near:100,far:6000});sunL.shadow.camera.updateProjectionMatrix();
   scene.fog.near=w.R+2400;scene.fog.far=w.R+8500;
   for(const k in lastPaths)delete lastPaths[k];
+  setTimeout(prewarmShots,300);
 }
+let prewarmed=false;
+function prewarmShots(){if(prewarmed)return;prewarmed=true;try{const g=new THREE.Group();let i=0;for(const k of Object.keys(SHOTS)){const m=makeProj(k);m.position.set(camera.position.x+Math.sin(i)*40,camera.position.y-30,camera.position.z+Math.cos(i)*40);g.add(m);i++;}
+  scene.add(g);renderer.compile(scene,camera);renderer.render(scene,camera);scene.remove(g);}catch(e){}}
 const RM={};function rmat(hex,o){const k=hex+JSON.stringify(o||{});return RM[k]||(RM[k]=new THREE.MeshStandardMaterial(Object.assign({color:hex,flatShading:true,roughness:.6},o)));}
 function roofModel(key,k,team){
   const g=new THREE.Group();const A=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
@@ -2469,7 +2473,7 @@ function drawMini(camYaw){
     if(!p.alive){c.strokeStyle='#fff';c.lineWidth=3;c.beginPath();c.moveTo(x-s*.7,y-s*.7);c.lineTo(x+s*.7,y+s*.7);c.moveTo(x+s*.7,y-s*.7);c.lineTo(x-s*.7,y+s*.7);c.stroke();}});
   const a=currentAim();
   if(a){const[x,y]=P(...CP(a.slot));const len=50+Math.max(a.power,.15)*170;c.strokeStyle='#fff';c.lineWidth=4;c.setLineDash([10,8]);c.beginPath();c.moveTo(x,y);c.lineTo(x+Math.sin(a.yaw)*len,y+Math.cos(a.yaw)*len);c.stroke();c.setLineDash([]);}
-  if(anim){const f=(performance.now()-anim.t0)/1000*60;for(const p of anim.r.paths){const i=Math.floor(f)-p.f0;if(i>=0&&i<p.pts.length){const[x,y]=P(p.pts[i][0],p.pts[i][2]);c.fillStyle='#fff';c.beginPath();c.arc(x,y,7,0,7);c.fill();c.strokeStyle='#000';c.lineWidth=2;c.stroke();}}}
+  if(anim){const f=anim.f||0;for(const p of anim.r.paths){const i=Math.floor(f)-p.f0;if(i>=0&&i<p.pts.length){const[x,y]=P(p.pts[i][0],p.pts[i][2]);c.fillStyle='#fff';c.beginPath();c.arc(x,y,7,0,7);c.fill();c.strokeStyle='#000';c.lineWidth=2;c.stroke();}}}
   if(S.phase==='shooting'&&S.wind.f>0){const cx=38,cy=W-38,L=8+S.wind.f*2.6,wa=S.wind.a;c.fillStyle='rgba(0,0,0,.45)';c.beginPath();c.arc(cx,cy,32,0,7);c.fill();
     c.strokeStyle='#8ecae6';c.fillStyle='#8ecae6';c.lineWidth=5;const ex=cx+Math.sin(wa)*L,ey=cy+Math.cos(wa)*L;c.beginPath();c.moveTo(cx-Math.sin(wa)*L,cy-Math.cos(wa)*L);c.lineTo(ex,ey);c.stroke();
     c.beginPath();c.moveTo(ex+Math.sin(wa)*8,ey+Math.cos(wa)*8);c.lineTo(ex+Math.cos(wa)*8,ey-Math.sin(wa)*8);c.lineTo(ex-Math.cos(wa)*8,ey+Math.sin(wa)*8);c.fill();}
@@ -2537,7 +2541,7 @@ function loop(now){
   if(holdRot&&canAim()){myAim.yaw+=holdRot*dt*0.8;sendAim();}
   let projs=[];
   if(anim){
-    const f=(now-anim.t0)/1000*60;
+    anim.f+=dt*60;const f=anim.f;
     anim.r.explosions.forEach((e,i)=>{if(!anim.trig.has(i)&&f>=e.f){anim.trig.add(i);explodeFx(e,anim.r.key);}});
     (anim.r.craters||[]).forEach((c,i)=>{if(!anim.ctrig.has(i)&&f>=c.f){anim.ctrig.add(i);applyCrater(c);}});
     anim.r.texts.forEach((x,i)=>{if(!anim.ttrig.has(i)&&f>=x.f){anim.ttrig.add(i);addText(x.x,x.y,x.z,x.txt,x.c);}});
