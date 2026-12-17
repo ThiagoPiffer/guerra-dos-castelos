@@ -174,6 +174,7 @@ details ul{padding-left:18px;margin:6px 0}
 #bigAlert .ba-s{font-size:clamp(15px,3.8vw,24px);font-weight:900;margin-top:8px;color:#fff;text-shadow:0 2px 0 #3b2a1a}
 #bigAlert.dmg{--g:#ff2d55}#bigAlert.dmg .ba-in{background:repeating-linear-gradient(135deg,#d00030 0 26px,#ff4d6d 26px 52px);animation:baIn 3.4s cubic-bezier(.2,1.4,.4,1) forwards,baPulse .35s steps(2) 6}
 #bigAlert.wx{--g:#7db4ff}#bigAlert.wx .ba-in{background:linear-gradient(160deg,#1d2b3a,#3d5a80)}
+#bigAlert.boom{--g:#ffc300}#bigAlert.boom .ba-in{background:linear-gradient(160deg,#3c096c,#7b2cbf)}
 #bigAlert.met{--g:#ff8c42}#bigAlert.met .ba-in{background:linear-gradient(160deg,#3a0d12,#9a3412)}
 @keyframes baBg{0%{background:rgba(0,0,0,0)}10%{background:rgba(0,0,0,.45)}80%{background:rgba(0,0,0,.35)}100%{background:rgba(0,0,0,0)}}
 @keyframes baIn{0%{transform:scale(.2) rotate(-6deg);opacity:0}12%{transform:scale(1.12) rotate(2deg);opacity:1}20%{transform:scale(1) rotate(0)}85%{transform:scale(1);opacity:1}100%{transform:scale(.9);opacity:0}}
@@ -389,11 +390,11 @@ th{font-size:12px;color:#7a5c3e}
         <li>❄️ <b>Congelado:</b> se for congelado antes de jogar, perde a vez nesta rodada. Se já tinha jogado, fica fora do próximo leilão e perde a vez na próxima rodada.</li>
         <li>🤖 <b>Bots:</b> o anfitrião pode adicionar bots na sala de espera para testar ou completar a partida. Eles dão lances e atiram sozinhos (e erram um pouquinho).</li>
         <li>⛈️ <b>Clima raro:</b> às vezes o céu escurece e chega um evento na rodada seguinte (dura uma rodada): 🌧️ <b>Tempestade</b> (uma faixa de chuva que ninguém consegue enxergar através), 🌪️ <b>Tornado</b> (o tiro que passa nele dá uma volta inteira e segue) ou ☄️ <b>Chuva de meteoros</b> (cai 2,5× o número de jogadores; cada meteoro dá o dano do Meteoro).</li>
-        <li>🪃 <b>Bumerangue (especial):</b> todo mundo tem 1, de uso único, no lugar de um ataque (não vale na rodada de ataque duplo). Primeiro você gira ele deslizando para os lados, sem ver quanto girou: quanto mais giro, mais curva para aquele lado (não dá pra desfazer). O giro vai caindo aos poucos, então gire rápido e ataque rápido. Depois mira normal: a linha da mira mostra a curva (onde cairia sem vento). O vento age normal. <b>Giro forte dá mais dano:</b> com 50% de giro ou menos é x1; acima disso cada 1% de giro soma 1% de dano, até x1,5 no máximo. Em cheio bate 3 vezes, 25 cada, e o ângulo vale igual aos outros tiros (amarelo +50%, crítico x2, cinza -25%): tun, tun, tun!</li>
+        <li>🪃 <b>Bumerangue (especial):</b> todo mundo começa com 1, de uso único, no lugar de um ataque (não vale na rodada de ataque duplo). <b>Recarrega</b> a cada 100 de dano que você leva e cada vez que você derruba um castelo. Primeiro você gira ele deslizando para os lados, sem ver quanto girou: quanto mais giro, mais curva para aquele lado (não dá pra desfazer). O giro vai caindo aos poucos, então gire rápido e ataque rápido. Depois mira normal: a linha da mira mostra a curva (onde cairia sem vento). O vento age normal. <b>Giro forte dá mais dano:</b> com 50% de giro ou menos é x1; acima disso cada 1% de giro soma 1% de dano, até x1,5 no máximo. Em cheio bate 3 vezes, 25 cada, e o ângulo vale igual aos outros tiros (amarelo +50%, crítico x2, cinza -25%): tun, tun, tun!</li>
         <li>⛱️ <b>Guarda-chuva:</b> bloqueia 3 ataques que caem de cima (40° ou mais); só tiro reto passa. Também segura os meteoros (cada meteoro gasta 1).</li>
         <li>🔁 <b>Tiro devolvido:</b> se seu tiro for refletido ou rebatido pra alguém (ou pra você), as defesas de quem recebe também contam.</li>
         <li>🏹 <b>Chuva de Flechas:</b> no alto do voo vira 10 flechas espalhadas numa área enorme, 3 de dano cada; o vento empurra como no ovo.</li>
-        <li>🐌 <b>Caracol Envenenado:</b> quem for acertado joga a próxima vez com a mira tremendo.</li>
+        <li>🐌 <b>Caracol Envenenado:</b> quem for acertado joga a próxima vez com a mira tremendo. 🥚 O <b>Ovo Podre</b> faz o mesmo pela metade (a mira treme metade).</li>
         <li>☄️ <b>Tiro de cima:</b> tiro que cai de cima (60°+) dá <b>+50% de dano</b> e explosão maior. Caindo a 65°+ em cheio no castelo: <b>🎯 CRÍTICO, dano em dobro</b>. Tiro rasteiro (menos de 25°) dá −25% (dano ×0,75).</li>
         <li>💨 <b>Vento por faixa:</b> na faixa branca o vento age normal; na <b>cinza</b> (menos de 25°) age pela metade (×0,5); na <b>amarela</b> (60°+) age ×1,75. Tiro de cima é forte, mas o vento atrapalha muito mais!</li>
         <li>🕳️ <b>Crateras:</b> cada explosão afunda o chão. Os morros vão sumindo até virar chão reto.</li>
@@ -468,13 +469,13 @@ const TIERS={5:{name:'Defesa',color:'#06a77d'},0:{name:'Básico',color:'#a08060'
 const SHOTS={
   pedrinha:{tier:0,name:'Pedrinha',icon:'⚪',dmg:14,radius:40,desc:'Tiro básico de quem ficou sem carta.'},
   pedra:  {tier:1,name:'Pedra',icon:'🪨',dmg:20,radius:45,desc:'Simples e confiável.'},
-  ovo:    {tier:1,name:'Ovo Podre',icon:'🥚',dmg:15,radius:75,windMul:1.5,desc:'Fraco, mas espalha. O vento empurra mais.'},
+  ovo:    {tier:1,name:'Ovo Podre',icon:'🥚',dmg:15,radius:75,windMul:1.5,poison:0.5,desc:'Fraco, mas espalha. O vento empurra mais. O fedor deixa a mira do alvo tremendo na próxima vez dele (metade do veneno do caracol).'},
   bomba:  {tier:2,name:'Bomba',icon:'💣',dmg:32,radius:100,desc:'Explosão grande, pega até de raspão.'},
   gelo:   {tier:2,name:'Cristal de Gelo',icon:'🧊',dmg:18,radius:50,freeze:true,desc:'Congela o castelo: o dono perde o próximo tiro.'},
   flechas:{tier:2,name:'Chuva de Flechas',icon:'🏹',dmg:3,radius:28,split:true,splitN:10,windMul:1.5,noCrater:true,desc:'No alto do voo vira 10 flechas que cobrem uma área enorme (3 de dano cada). O vento empurra como no ovo.'},
   tripla: {tier:3,name:'Tripla',icon:'🔱',dmg:20,radius:45,split:true,desc:'Se divide em 3 no ponto mais alto do voo.'},
   fogo:   {tier:3,name:'Fogo Grego',icon:'🔥',dmg:26,radius:55,burn:{dmg:10,turns:2},desc:'Incendeia: +10 de dano nas 2 próximas rodadas.'},
-  caracol:{tier:2,name:'Caracol Envenenado',icon:'🐌',dmg:16,radius:55,poison:true,desc:'Envenena: na próxima vez do alvo, a mira dele fica tremendo.'},
+  caracol:{tier:2,name:'Caracol Envenenado',icon:'🐌',dmg:16,radius:55,poison:1,desc:'Envenena: na próxima vez do alvo, a mira dele fica tremendo.'},
   meteoro:{tier:4,name:'Meteoro',icon:'☄️',dmg:55,radius:130,windMul:0.3,desc:'Devastador e pesado. Quase não sente o vento.'},
   missil: {tier:4,name:'Míssil',icon:'🚀',dmg:45,radius:75,windMul:0,speed:1.12,desc:'Mais rápido e imune ao vento.'},
   bumerangue:{tier:6,name:'Bumerangue',icon:'🪃',dmg:25,radius:45,special:true,multi:3,curve:true,noCrater:true,desc:'Especial de uso único: todo mundo tem 1 (não vale no ataque duplo). Gire deslizando rápido para os lados (o giro vai caindo aos poucos!): quanto mais giro, mais curva para o lado que você girou. Em cheio bate 3 vezes (25 cada, e o ângulo conta: amarelo +50%, crítico x2, cinza -25%). Giro acima de 50% aumenta o dano: até x1,5 no giro máximo.'},
@@ -721,7 +722,7 @@ function hbroadcast(extra){
 }
 function setTimer(ms,fn){clearTimeout(HS.timer);HS.s.timerEnd=Date.now()+ms;HS.timer=setTimeout(fn,ms);}
 function clearTimer(){clearTimeout(HS.timer);HS.timer=null;HS.s.timerEnd=0;}
-function newPlayer(slot,name,cid,token,roof){return{slot,name,cid,token,roof:validRoof(roof),color:COLORS[slot],hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:false,mirror:false,smoke:0,armor:0,bat:0,umbrella:0,boom:true,hand:[],pick:-1,pickDef:null,pickLocked:false,poison:false,poisoned:false,kicked:false,connected:true,away:false,mic:'off',pid:null,goneAt:0,lastSeen:Date.now(),hasBid:false};}
+function newPlayer(slot,name,cid,token,roof){return{slot,name,cid,token,roof:validRoof(roof),color:COLORS[slot],hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:false,mirror:false,smoke:0,armor:0,bat:0,umbrella:0,boom:1,boomDmg:0,hand:[],pick:-1,pickDef:null,pickLocked:false,poison:false,poisoned:false,kicked:false,connected:true,away:false,mic:'off',pid:null,goneAt:0,lastSeen:Date.now(),hasBid:false};}
 function reslot(){HS.s.players.forEach((p,i)=>{p.slot=i;p.color=COLORS[i];if(p.connected)sendTo(p.cid,{t:'welcome',you:i});});}
 const isGone=p=>!p.connected&&Date.now()-p.goneAt>=GRACE_MS;
 function pidFor(cid){return cid==='self'?(net&&net.peer?net.peer.id:null):(HS.pids[cid]||null);}
@@ -815,7 +816,7 @@ setInterval(()=>{
 
 function hostStartGame(){
   const s=HS.s;s.closing=false;
-  s.players.forEach(p=>Object.assign(p,{hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hasBid:false,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:0,mirror:0,smoke:0,armor:0,bat:0,umbrella:0,boom:true,hand:[],pick:-1,pickDef:null,pickLocked:false,poison:false,poisoned:false,kicked:false}));
+  s.players.forEach(p=>Object.assign(p,{hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hasBid:false,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:0,mirror:0,smoke:0,armor:0,bat:0,umbrella:0,boom:1,boomDmg:0,hand:[],pick:-1,pickDef:null,pickLocked:false,poison:false,poisoned:false,kicked:false}));
   s.world=genWorld(s.players.length,(Math.random()*2**31)|0);
   s.round=0;s.winner=-1;s.log=[];s.ties=[];s.shotNo=0;s.kickVotes={};s.weather=null;s.wxCool=1;WX=null;hlog('⚔️ Que comece a guerra!');startAuction();
 }
@@ -945,9 +946,12 @@ function finalizeAuction(){
   A.res=res;s.order=res.map(r=>r.slot);s.ties=[];
   s.phase='auctionResult';setTimer(RESULT_MS,startShooting);hbroadcast();
 }
+function creditKill(k,v){if(!k||!v||k===v||!k.alive||HS.s.training)return;k.boom=(+k.boom||0)+1;hlog(`🪃 ${k.name} derrubou ${v.name}: especial recarregado!`);}
 function applyDamage(t,dmg){
   if(HS.s.training)return Math.max(0,Math.round(dmg));
   dmg=Math.min(dmg,t.hp);if(dmg<=0)return 0;t.hp-=dmg;
+  // 🪃 a cada 100 de dano levado, o especial recarrega
+  if(t.hp>0){t.boomDmg=(t.boomDmg||0)+dmg;while(t.boomDmg>=100){t.boomDmg-=100;t.boom=(+t.boom||0)+1;hlog(`🪃 ${t.name} levou 100 de dano: especial recarregado!`);}}
   if(t.hp<=0&&t.alive){t.alive=false;t.frozen=false;t.burn=null;hlog(`💀 O castelo de ${t.name} caiu!`);
     if(!revengeOn(HS.s.players)&&HS.s.players.some(p=>p.hitsTaken)){HS.s.players.forEach(p=>p.hitsTaken=0);hlog('⚔️ 1 contra 1: a vingança foi desligada');}}
   return dmg;
@@ -955,7 +959,7 @@ function applyDamage(t,dmg){
 function startShooting(){
   const s=HS.s;clearTimer();
   if(!revengeOn(s.players))s.players.forEach(p=>p.hitsTaken=0);
-  for(const p of s.players)if(p.alive&&p.burn){const d=applyDamage(p,p.burn.dmg);hlog(`🔥 ${p.name} queimou: -${d}`);
+  for(const p of s.players)if(p.alive&&p.burn){const by=s.players[p.burn.by];const d=applyDamage(p,p.burn.dmg);if(!p.alive)creditKill(by,p);hlog(`🔥 ${p.name} queimou: -${d}`);
     if(p.burn){p.burn.turns--;if(p.burn.turns<=0)p.burn=null;}}
   if(checkGameOver())return;
   s.turnIdx=-1;
@@ -1022,7 +1026,7 @@ function nextTurn(){
   p.pick=-1;p.pickDef=null;p.pickLocked=false;p.shot='pedrinha';
   const n=revengeOn(s.players)?(p.hitsTaken||0):0;p.shotsLeft=turnShots(n,p.double,s.round);p.shotsTotal=p.shotsLeft;
   p.why=(n>1?'😤':'')+(p.double?'⭐':'');p.hitsTaken=0;p.double=false;
-  if(p.poison){p.poison=false;p.poisoned=true;hlog(`🐌 ${p.name} está envenenado: a mira vai tremer!`);}
+  if(p.poison){p.poisoned=+p.poison;p.poison=0;hlog(p.poisoned<1?`🥚 ${p.name} está fedido: a mira vai tremer um pouco!`:`🐌 ${p.name} está envenenado: a mira vai tremer!`);}
   if(p.shotsTotal>1)hlog(`${p.why} ${p.name}: ${p.shotsTotal} ataques nesta vez!`);
   newShotTurn(p);
 }
@@ -1067,7 +1071,7 @@ function hostFire(p,yaw,pitch,power,boom,spin){
   power=Math.max(0.05,Math.min(1,power));pitch=Math.max(0.05,Math.min(1.45,pitch));clearTimer();
   const key=useBoom?'bumerangue':p.shot,sh=SHOTS[key];
   spin=key==='bumerangue'?Math.max(-1,Math.min(1,Number(spin)||0)):0;
-  if(useBoom&&!s.training){p.boom=false;}
+  if(useBoom&&!s.training){p.boom=Math.max(0,(+p.boom||0)-1);}
   // a carta escolhida é gasta no primeiro disparo da vez (bumerangue não gasta carta)
   let defUp=null;
   if(!useBoom&&!p.pickLocked&&!s.training){p.pickLocked=true;if(p.pick>=0&&p.hand&&p.hand[p.pick]){const ck=p.hand.splice(p.pick,1)[0];p.pick=-1;
@@ -1082,7 +1086,7 @@ function hostFire(p,yaw,pitch,power,boom,spin){
     r2.hits.forEach(h=>{h.f+=D;r.hits.push(h);});(r2.twists||[]).forEach(f=>r.twists.push(f+D));r.frames=Math.max(r.frames,r2.frames+D);r.dbl=true;}
   r.events=(r.twists||[]).map(f=>({f,type:'twist',slot:p.slot}));r.craters=[];
   if(defUp){const L=launchPoint(p.slot);r.texts.push({f:0,x:L.x,y:CH+230,z:L.z,txt:`${DEFENSES[defUp].icon} ${DEFENSES[defUp].name} ativada!`,c:'#9be7ff'});}
-  const byT={},per={},notes=[];let hitEnemy=false,highHit=false;
+  const byT={},per={},notes=[];let hitEnemy=false,highHit=false;const aliveBefore=s.players.filter(q=>q.alive);
   const hitEv=(q,f)=>r.events.push({f,type:'hit',slot:q.slot,hp:q.hp,dead:!q.alive});
   for(const h of r.hits){const o=byT[h.slot]||(byT[h.slot]={dmg:0,f:h.f,tag:'',desc:0,parts:[]});o.dmg+=h.dmg;o.parts.push({dmg:h.dmg,f:h.f});o.desc=Math.max(o.desc,h.desc||0);if(h.tag==='crit'||(h.tag&&o.tag!=='crit'))o.tag=h.tag;}
   for(const k of Object.keys(byT).map(Number)){
@@ -1109,12 +1113,13 @@ function hostFire(p,yaw,pitch,power,boom,spin){
       if(tg)r.texts.push({f:f+4,x:cx,y:CH+170,z:cz,txt:tg==='crit'?'🎯 CRÍTICO! x2':tg==='high'?'☄️ De cima! +50%':'rasteiro -25%',c:tg==='low'?'#cfcfcf':'#ffd166'});
       if(t.alive){if(revengeOn(s.players)){t.hitsTaken=(t.hitsTaken||0)+1;r.texts.push({f:f+22,x:cx,y:CH+130,z:cz,txt:`😤 x${t.hitsTaken}`,c:'#ffd166'});}
         if(sh.freeze&&!t.frozen){t.frozen=true;r.events.push({f,type:'freeze',slot:k});r.texts.push({f:f+14,x:cx,y:CH+90,z:cz,txt:'❄️ Congelado!',c:'#bdf0ff'});}
-        if(sh.poison){t.poison=true;r.events.push({f:f+12,type:'poison',slot:k});r.texts.push({f:f+18,x:cx,y:CH+70,z:cz,txt:'🐌 Envenenado!',c:'#9ef01a'});}
+        if(sh.poison){t.poison=Math.max(+t.poison||0,+sh.poison);r.events.push({f:f+12,type:'poison',slot:k});r.texts.push({f:f+18,x:cx,y:CH+70,z:cz,txt:sh.poison<1?'🥚 Fedido! (mira treme ½)':'🐌 Envenenado!',c:'#9ef01a'});}
         if(sh.burn){t.burn={dmg:sh.burn.dmg,turns:sh.burn.turns,by:p.slot};r.events.push({f:f+8,type:'burn',slot:k});r.texts.push({f:f+14,x:cx,y:CH+90,z:cz,txt:'🔥 Em chamas!',c:'#ffb347'});}}}
   }
   if(hitEnemy&&key==='bumerangue'&&boomDmgMul(spin)>1){const fh=Math.min(...Object.keys(per).filter(k=>+k!==p.slot).map(k=>byT[k].f)),k0=Object.keys(per).find(k=>+k!==p.slot&&byT[k].f===fh),[qx,qz]=CP(+k0);
     r.texts.push({f:fh+6,x:qx,y:CH+215,z:qz,txt:`🌀 Giro x${boomDmgMul(spin).toFixed(2).replace('.',',')}`,c:'#ffd60a'});}
   if(hitEnemy){const g=HIT_GOLD;p.money+=g;const L=launchPoint(p.slot);r.texts.push({f:Math.min(...Object.values(byT).map(o=>o.f))+8,x:L.x,y:L.y+60,z:L.z,txt:`+🪙${g}`,c:'#ffe066'});}
+  for(const q of aliveBefore)if(!q.alive)creditKill(p,q);
   const TM=TERRAIN_X3.includes(key)?3:2;
   for(const e of r.explosions){if(e.reflect||e.mirrored||sh.noCrater)continue;const c={id:s.world.nc++,x:e.x,z:e.z,r:Math.round(Math.max(70,e.rad*1.25)*(1+0.25*(TM-1))),d:Math.round((24+sh.dmg*1.1)*TM)};
     s.world.craters.push(c);r.craters.push(Object.assign({f:e.f},c));}
@@ -1259,6 +1264,7 @@ function applyState(s,fromAnim){
       if(a.alive&&!b.alive&&!(castles[i]&&castles[i].deadShown)){destroyFx(i);skullFx(i);flash(`💀 ${b.name} caiu!`);}
       if(a.frozen&&!b.frozen&&b.alive)thawFx(i);
       if(a.smoke&&!b.smoke&&b.alive)smokeOutFx(i);
+      if(i===me&&(+b.boom||0)>(+a.boom||0)&&b.alive&&s.phase!=='lobby'){setTimeout(()=>{bigAlert('boom','🪃 ESPECIAL RECARREGADO!','Seu bumerangue está de volta','ping');},400);}
       if(!a.armor&&b.armor&&b.alive&&castles[i]){castles[i].armorT=performance.now()/1000;castles[i].armorLanded=false;}
     });
   }
@@ -1275,7 +1281,7 @@ function applyState(s,fromAnim){
   if(tk!==lastTurnKey){lastTurnKey=tk;fired=false;boomClose();{const q=tk?s.players[s.current]:null;pickOpen=!!(q&&s.current===me&&!s.training&&!s.frozenTurn&&q.hand&&q.hand.length&&!q.pickLocked&&q.shotsLeft===q.shotsTotal);}lastInteract=performance.now();remoteAim=null;aiming=null;viewDrag=null;VIEW_T=0;setArmed(false);
     const cp=tk?s.players[s.current]:null;
     if(cp&&cp.shotsTotal>1&&cp.shotsLeft===cp.shotsTotal){flash(`${cp.why} ${s.current===me?'':cp.name+': '}${cp.shotsTotal} ataques!`);if(s.current===me)sfx('tick');}
-    else if(tk&&s.current===me&&cp&&cp.poisoned&&cp.shotsLeft===cp.shotsTotal){flash('🐌 Envenenado! A mira treme');sfx('tick');}
+    else if(tk&&s.current===me&&cp&&cp.poisoned&&cp.shotsLeft===cp.shotsTotal){flash(cp.poisoned<1?'🥚 Fedido! A mira treme um pouco':'🐌 Envenenado! A mira treme');sfx('tick');}
     else if(tk&&s.current===me){flash(cp&&cp.shotsTotal>1?`🎯 Mais um tiro! (${cp.shotsTotal-cp.shotsLeft+1}/${cp.shotsTotal})`:'🎯 SUA VEZ!');sfx('tick');}
     if(tk&&s.current===me&&(myAim.yaw===null||myAim.forRound!==s.world.seed)){myAim.yaw=defaultYaw(me);myAim.forRound=s.world.seed;}}
   syncCastles();updateUI();voiceSync();voiceUI();
@@ -1397,7 +1403,7 @@ function updateUI(){
   const spinning=!!(boomMode&&boomMode.phase==='spin'),picking=!!(ca0&&pickOpen&&!boomMode),ca=ca0&&!spinning&&!picking;
   show('handPanel',picking);if(picking)renderHand();
   show('boomPanel',ca0&&spinning);show('boomBtn',ca&&(!!boomMode||boomAvail()));
-  if(ca&&boomMode){$('boomBtn').classList.add('on');$('boomLbl').textContent=boomTxt();}else{$('boomBtn').classList.remove('on');$('boomLbl').textContent='ESPECIAL';}
+  if(ca&&boomMode){$('boomBtn').classList.add('on');$('boomLbl').textContent=boomTxt();}else{$('boomBtn').classList.remove('on');$('boomLbl').textContent=mpp&&+mpp.boom>1&&!S.training?'ESPECIAL x'+mpp.boom:'ESPECIAL';}
   show('aimCtl',ca);show('dial',ca);show('atkBtn',ca);if(!ca&&armed)setArmed(false);show('poisonFx',!!(ca&&S.players[me]&&S.players[me].poisoned));if(ca){updateDial();}
   const mp=S.players[me];
   if(mp&&mp.shot&&ph==='shooting'&&(!ca||wide)){const sh=SHOTS[S.current===me&&boomMode?'bumerangue':mp.shot]||SHOTS.pedrinha;
@@ -1440,7 +1446,7 @@ const markDots=n=>'●'.repeat(n)+'○'.repeat(MARKS_FOR_DOUBLE-n);
 let myBid={key:'',bids:{}},myTieBid={key:'',amount:0};
 function itemFx(it){const f=[],fm=v=>String(v).replace('.',',');
   if(!it.def){const w=it.windMul??1;if(w===0)f.push(['wind','💨 imune']);else if(w!==1)f.push(['wind',`💨 vento ×${fm(w)}`]);}
-  if(it.poison)f.push(['fx','☠️ veneno']);if(it.burn)f.push(['fx','🔥 queima']);if(it.freeze)f.push(['fx','❄️ congela']);if(it.split)f.push(['fx',it.splitN===10?'🏹 10 flechas':'🔱 divide em 3']);if(it.speed&&it.speed>1)f.push(['fx','⚡ rápido']);
+  if(it.poison)f.push(['fx',it.poison<1?'☠️ veneno ½':'☠️ veneno']);if(it.burn)f.push(['fx','🔥 queima']);if(it.freeze)f.push(['fx','❄️ congela']);if(it.split)f.push(['fx',it.splitN===10?'🏹 10 flechas':'🔱 divide em 3']);if(it.speed&&it.speed>1)f.push(['fx','⚡ rápido']);
   return f.length?`<div class="fxs">${f.map(([c,t])=>`<span class="${c}">${t}</span>`).join('')}</div>`:'';}
 function cardHTML(i,opts){const A=S.auction,k=A.cards[i].shot,it=ITEMS[k],t=TIERS[it.tier],mp=S.players[me];
   const mk=!it.def&&mp?`<div class="mk" title="${MARKS_FOR_DOUBLE}× o mesmo item = ⭐ ataque duplo">${markDots(mp.marks[k]||0)}</div>`:'<div class="mk">🛡️</div>';
@@ -2542,8 +2548,8 @@ function defaultYaw(i){
 }
 function canAim(){return !!(S&&S.phase==='shooting'&&!S.frozenTurn&&S.current===me&&!anim&&!S.animating&&!fired&&S.players[me]&&S.players[me].shot);}
 function maxDrag(){return Math.max(130,Math.min(300,Math.min(innerWidth,innerHeight)*0.4));}
-function poisonJ(){const p=S&&S.players[me];if(!p||!p.poisoned||S.current!==me)return{y:0,p:0,w:0};const t=performance.now()/1000;
-  return{y:0.07*Math.sin(t*2.1)+0.035*Math.sin(t*5.3),p:(4*Math.sin(t*1.6)+2*Math.sin(t*4.1))*Math.PI/180,w:0.07*Math.sin(t*2.9)};}
+function poisonJ(){const p=S&&S.players[me];if(!p||!p.poisoned||S.current!==me)return{y:0,p:0,w:0};const t=performance.now()/1000,k=p.poisoned===true?1:+p.poisoned||1;
+  return{y:k*(0.07*Math.sin(t*2.1)+0.035*Math.sin(t*5.3)),p:k*(4*Math.sin(t*1.6)+2*Math.sin(t*4.1))*Math.PI/180,w:k*0.07*Math.sin(t*2.9)};}
 // ================= 🪃 BUMERANGUE (especial) =================
 let boomMode=null,bpAng=0;
 const boomSigned=()=>boomMode?boomMode.spin*(boomMode.dir||0):0;
