@@ -6,6 +6,14 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Guerra dos Castelos 3D</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2d5a27">
+<link rel="icon" type="image/png" href="favicon-64.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Castelos">
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -39,6 +47,14 @@ button.green{background:#06d6a0}
 #rankList .rr:nth-child(odd){background:rgba(59,42,26,.07)}#rankList .rr.me{background:#ffe8a3;font-weight:bold}
 #rankList .rr small{display:block;font-size:11px;color:#6b5a48;font-weight:normal}
 #goScore{font-weight:bold;margin:4px 0 10px}
+#installBox{display:flex;justify-content:center}#installBox:empty{display:none}
+#installBox button{background:#2bb673;color:#fff;border:3px solid #145c39;font-weight:bold}
+#iosInstall{position:fixed;inset:0;z-index:58;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;padding:16px}
+#iosInstall.hidden{display:none}
+#iosInstall .ii{background:#fffaf0;border:4px solid #3b2a1a;border-radius:16px;max-width:380px;width:100%;padding:14px 16px;box-shadow:0 6px 0 #3b2a1a;color:#3b2a1a}
+#iosInstall ol{margin:8px 0 10px 18px;padding:0;line-height:1.6;font-size:15px}
+#iosInstall .ar{font-size:34px;text-align:center;animation:iiB 1s ease-in-out infinite}
+@keyframes iiB{0%,100%{transform:translateY(0)}50%{transform:translateY(8px)}}
 #lobbyMsg{min-height:22px;text-align:center;font-weight:bold;color:#d62828;margin-top:8px}
 details{margin-top:12px;font-size:14px;line-height:1.45}
 summary{cursor:pointer;font-weight:bold;color:#7a5c3e}
@@ -383,6 +399,7 @@ th{font-size:12px;color:#7a5c3e}
     <div id="resumeBox"></div>
     <input id="nameIn" placeholder="Seu nome" maxlength="14" autocomplete="off">
     <div id="fbBox"></div>
+    <div id="installBox"></div>
     <div class="roofBox"><b>Topo das torres do seu castelo:</b><div class="roofPick" id="roofPick1"></div></div>
     <div id="roomsBox"><div class="ahead"><b>🏰 Salas abertas</b><span class="hint" id="roomsState">procurando...</span></div><div id="roomsList"></div></div>
     <button id="btnCreate" class="primary">Criar sala</button>
@@ -1657,6 +1674,27 @@ async function fbRecordGame(){
     fbRec[S.gid]=`⭐ +${pts} pontos no seu placar${won?' (vitória +10)':''}${kills?` · 💀 ${kills} derrubado${kills>1?'s':''} (+${kills*3})`:''}`;sEl.textContent=fbRec[S.gid];fbLoadMine();}
   catch(e){delete fbRec[S.gid];sEl.textContent='⚠️ Não deu para salvar o placar: '+((e&&e.code)||'erro');}}
 if(!LOCAL)setTimeout(fbInit,800);else{FB.fail=true;}
+// ================= APP INSTALÁVEL (PWA) =================
+const IS_STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;}catch(e){return false;}})();
+let installEvt=null;
+if('serviceWorker' in navigator&&!LOCAL&&(location.protocol==='https:'||location.hostname==='localhost'))window.addEventListener('load',()=>{navigator.serviceWorker.register('./sw.js').catch(()=>{});});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;installUI();});
+addEventListener('appinstalled',()=>{installEvt=null;installUI();flash('📲 Jogo instalado! Abra pelo ícone na tela inicial');});
+function installUI(){const b=$('installBox');if(!b)return;
+  if(IS_STANDALONE||LOCAL){b.innerHTML='';return;}
+  if(installEvt)b.innerHTML='<button class="small" id="instBtn">📲 Instalar o jogo como app</button>';
+  else if(IS_IOS)b.innerHTML='<button class="small" id="instBtn">📲 Colocar o jogo na tela de início</button>';
+  else{b.innerHTML='';return;}
+  $('instBtn').onclick=async()=>{
+    if(installEvt){const e=installEvt;installEvt=null;try{await e.prompt();await e.userChoice;}catch(x){}installUI();return;}
+    let m=$('iosInstall');if(!m){m=document.createElement('div');m.id='iosInstall';document.body.appendChild(m);}
+    const inApp=IN_APP,safari=/Safari/.test(navigator.userAgent)&&!/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+    m.innerHTML=`<div class="ii"><b style="font-size:18px">📲 Instalar no iPhone</b>${inApp?'<p>Primeiro abra o jogo no <b>Safari</b>: toque em <b>⋯</b> e escolha <b>Abrir no Safari</b>. Depois siga os passos abaixo.</p>':''}
+      <ol><li>Toque em <b>Compartilhar</b> <span style="font-size:18px">⬆️</span> ${safari?'(na barra de baixo)':'(no menu ⋯ ou na barra do navegador)'}</li><li>Role e toque em <b>Adicionar à Tela de Início</b> ➕</li><li>Toque em <b>Adicionar</b></li></ol>
+      <p class="hint" style="margin:0 0 8px">Depois abra pelo ícone 🏰 <b>Castelos</b>: o jogo abre em tela cheia. Na 1ª vez dentro do app, entre com Google e libere o microfone de novo.</p>
+      <div style="text-align:right"><button class="small" id="iiOk">Entendi</button></div>${safari?'<div class="ar">⬇️</div>':''}</div>`;
+    m.classList.remove('hidden');$('iiOk').onclick=()=>m.classList.add('hidden');};}
+setTimeout(installUI,0);
 let myRoof=(()=>{try{return validRoof(localStorage.getItem('gdc_roof'));}catch(e){return'telhado';}})();
 function renderRoofPick(){for(const id of['roofPick1','roofPick2']){const el=$(id);if(!el)continue;
   el.innerHTML=Object.entries(ROOFS).map(([k,r])=>`<button type="button" class="${k===myRoof?'on':''}" data-r="${k}" title="${r.name}">${r.icon}</button>`).join('');
