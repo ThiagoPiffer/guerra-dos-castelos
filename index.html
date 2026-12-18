@@ -1298,6 +1298,7 @@ function startAnim(r,s){
   if(anim)endAnim();
   pendingS=s;
   const meshes=r.paths.map(()=>{const m=makeProj(r.key);m.visible=false;scene.add(m);return m;});
+  try{meshes.forEach(m=>m.visible=true);renderer.compile(scene,camera);meshes.forEach(m=>m.visible=false);}catch(e){}
   anim={r,f:0,t0:performance.now(),trig:new Set(),ttrig:new Set(),etrig:new Set(),ctrig:new Set(),meshes,lastBoom:null,trailTick:0};
   if(r.paths[0])lastPaths[r.shooter]=r.paths[0].pts;
   if(S)S.animating=true;remoteAim=null;aiming=null;show('aimInfo',false);
@@ -2066,11 +2067,17 @@ function buildWorld(w){
   Object.assign(sunL.shadow.camera,{left:-(w.R+350),right:w.R+350,top:w.R+350,bottom:-(w.R+350),near:100,far:6000});sunL.shadow.camera.updateProjectionMatrix();
   scene.fog.near=w.R+2400;scene.fog.far=w.R+8500;
   for(const k in lastPaths)delete lastPaths[k];
-  setTimeout(prewarmShots,300);
+  setTimeout(prewarmShots,300);setTimeout(prewarmShots,2500);
 }
-let prewarmed=false;
-function prewarmShots(){if(prewarmed)return;prewarmed=true;try{const g=new THREE.Group();let i=0;for(const k of Object.keys(SHOTS)){const m=makeProj(k);m.position.set(camera.position.x+Math.sin(i)*40,camera.position.y-30,camera.position.z+Math.cos(i)*40);g.add(m);i++;}
-  scene.add(g);renderer.compile(scene,camera);renderer.render(scene,camera);scene.remove(g);}catch(e){}}
+// Android: alguns celulares só "aprendem" a desenhar um modelo novo na 1ª vez que ele aparece de verdade, e nessa vez ele some.
+// Então, a cada mapa montado, desenhamos todos os tiros uma vez numa imagem escondida (fora da tela), já com sombra.
+let prewarmRT=null;
+function prewarmShots(){try{const g=new THREE.Group(),dir=new V3();camera.updateMatrixWorld();camera.getWorldDirection(dir);
+  const keys=Object.keys(SHOTS);keys.forEach((k,i)=>{const m=makeProj(k);const a=(i/keys.length-0.5)*0.6;m.position.copy(camera.position).addScaledVector(dir,260).add(new V3(Math.sin(a)*120,(i%3-1)*30,Math.cos(a)*10));m.traverse(o=>{if(o.isMesh)o.frustumCulled=false;});g.add(m);});
+  scene.add(g);if(!prewarmRT)prewarmRT=new THREE.WebGLRenderTarget(64,64);
+  const prev=renderer.getRenderTarget();renderer.compile(scene,camera);renderer.setRenderTarget(prewarmRT);renderer.render(scene,camera);renderer.setRenderTarget(prev);
+  scene.remove(g);}catch(e){}}
+cv.addEventListener('webglcontextrestored',()=>{setTimeout(prewarmShots,200);});
 const RM={};function rmat(hex,o){const k=hex+JSON.stringify(o||{});return RM[k]||(RM[k]=new THREE.MeshStandardMaterial(Object.assign({color:hex,flatShading:true,roughness:.6},o)));}
 function roofModel(key,k,team){
   const g=new THREE.Group();const A=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
@@ -2491,7 +2498,9 @@ function boomMesh(mats){const G=boomGeo(),g=new THREE.Group(),inner=new THREE.Gr
   inner.rotation.x=-Math.PI/2;inner.position.set(0,1.5,-2);return g;}
 const PM={};
 function pmat(k,o){return PM[k]||(PM[k]=new THREE.MeshStandardMaterial(Object.assign({flatShading:true,roughness:.8},o)));}
-function makeProj(key){
+const PROJ_TPL={};
+function makeProj(key){if(!PROJ_TPL[key])PROJ_TPL[key]=makeProjRaw(key);return PROJ_TPL[key].clone();}
+function makeProjRaw(key){
   const g=new THREE.Group();const add=(geo,mat,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;g.add(m);return m;};
   switch(key){
     case 'bumerangue':g.add(boomMesh(BOOM_MATS()));break;
