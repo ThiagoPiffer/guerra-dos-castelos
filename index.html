@@ -30,6 +30,15 @@ button.green{background:#06d6a0}
 .col{display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:8px;align-items:center}
 .or{text-align:center;color:#a08060;font-weight:bold;margin:2px 0}
+#fbBox{display:flex;flex-direction:column;gap:6px;margin:4px 0 2px}#fbBox:empty{display:none}
+#fbBox .fbRow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center}
+#fbBox .gBtn{background:#fff;color:#3c4043;border:3px solid #3b2a1a;display:inline-flex;align-items:center;gap:8px;font-weight:bold}
+#fbBox .gBtn svg{width:18px;height:18px}
+#fbBox .me{font-size:13px;font-weight:bold;background:rgba(255,250,240,.9);border-radius:10px;padding:4px 10px;text-align:center}
+#rankList .rr{display:grid;grid-template-columns:30px 1fr auto;gap:6px;align-items:center;padding:6px 8px;border-radius:10px;font-size:14px}
+#rankList .rr:nth-child(odd){background:rgba(59,42,26,.07)}#rankList .rr.me{background:#ffe8a3;font-weight:bold}
+#rankList .rr small{display:block;font-size:11px;color:#6b5a48;font-weight:normal}
+#goScore{font-weight:bold;margin:4px 0 10px}
 #lobbyMsg{min-height:22px;text-align:center;font-weight:bold;color:#d62828;margin-top:8px}
 details{margin-top:12px;font-size:14px;line-height:1.45}
 summary{cursor:pointer;font-weight:bold;color:#7a5c3e}
@@ -373,6 +382,7 @@ th{font-size:12px;color:#7a5c3e}
     <p class="sub">até 10 jogadores · vento · leilão · vingança</p>
     <div id="resumeBox"></div>
     <input id="nameIn" placeholder="Seu nome" maxlength="14" autocomplete="off">
+    <div id="fbBox"></div>
     <div class="roofBox"><b>Topo das torres do seu castelo:</b><div class="roofPick" id="roofPick1"></div></div>
     <div id="roomsBox"><div class="ahead"><b>🏰 Salas abertas</b><span class="hint" id="roomsState">procurando...</span></div><div id="roomsList"></div></div>
     <button id="btnCreate" class="primary">Criar sala</button>
@@ -454,7 +464,13 @@ th{font-size:12px;color:#7a5c3e}
 <div id="gameover" class="screen hidden" style="background:rgba(20,40,70,.15)"><div class="panel" style="text-align:center">
   <h1 id="goTitle">🏆</h1>
   <table id="goTable" style="margin:10px 0"></table>
+  <div id="goScore"></div>
   <div id="goBtns"></div>
+</div></div>
+<div id="rankPanel" class="screen hidden" style="z-index:55"><div class="panel" style="max-width:460px;width:100%">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">🏆 Ranking</h2><button class="small" id="rankClose">✖</button></div>
+  <p class="hint" style="margin:4px 0 8px">Vitória = 10 pts · castelo derrubado = 3 · cada partida = 1</p>
+  <div id="rankList">carregando...</div>
 </div></div>
 
 <div id="gone" class="screen hidden"><div class="panel" style="text-align:center">
@@ -828,6 +844,7 @@ function hostStartGame(){
   const s=HS.s;s.closing=false;
   s.players.forEach(p=>Object.assign(p,{hp:MAX_HP,money:START_MONEY,alive:true,frozen:false,burn:null,shot:null,hasBid:false,hitsTaken:0,shotsLeft:0,shotsTotal:0,marks:{},double:false,why:'',shield:0,mirror:0,smoke:0,armor:0,bat:0,umbrella:0,boom:1,boomDmg:0,hand:[],pick:-1,pickDef:null,pickLocked:false,poison:false,poisoned:false,kicked:false}));
   s.world=genWorld(s.players.length,(Math.random()*2**31)|0);
+  s.players.forEach(p=>{p.kills=0;p.dmgOut=0;});s.gid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
   s.round=0;s.winner=-1;s.log=[];s.ties=[];s.shotNo=0;s.kickVotes={};s.weather=null;s.wxCool=1;WX=null;hlog('⚔️ Que comece a guerra!');startAuction();
 }
 function hostRestart(){
@@ -969,7 +986,7 @@ function applyDamage(t,dmg){
 function startShooting(){
   const s=HS.s;clearTimer();
   if(!revengeOn(s.players))s.players.forEach(p=>p.hitsTaken=0);
-  for(const p of s.players)if(p.alive&&p.burn){const by=s.players[p.burn.by];const d=applyDamage(p,p.burn.dmg);if(!p.alive)creditKill(by,p);hlog(`🔥 ${p.name} queimou: -${d}`);
+  for(const p of s.players)if(p.alive&&p.burn){const by=s.players[p.burn.by];const d=applyDamage(p,p.burn.dmg);if(by&&by!==p)by.dmgOut=(by.dmgOut||0)+d;if(!p.alive){if(by&&by!==p)by.kills=(by.kills||0)+1;creditKill(by,p);}hlog(`🔥 ${p.name} queimou: -${d}`);
     if(p.burn){p.burn.turns--;if(p.burn.turns<=0)p.burn=null;}}
   if(checkGameOver())return;
   s.turnIdx=-1;
@@ -1127,7 +1144,8 @@ function hostFire(p,yaw,pitch,power,boom,spin){
         if(sh.burn){t.burn={dmg:sh.burn.dmg,turns:sh.burn.turns,by:p.slot};r.events.push({f:f+8,type:'burn',slot:k});r.texts.push({f:f+14,x:cx,y:CH+90,z:cz,txt:'🔥 Em chamas!',c:'#ffb347'});}}}
   }
   if(hitEnemy){const g=HIT_GOLD;p.money+=g;const L=launchPoint(p.slot);r.texts.push({f:Math.min(...Object.values(byT).map(o=>o.f))+8,x:L.x,y:L.y+60,z:L.z,txt:`+🪙${g}`,c:'#ffe066'});}
-  for(const q of aliveBefore)if(!q.alive)creditKill(p,q);
+  for(const k in per)if(+k!==p.slot)p.dmgOut=(p.dmgOut||0)+(per[k]||0);
+  for(const q of aliveBefore)if(!q.alive){if(q!==p)p.kills=(p.kills||0)+1;creditKill(p,q);}
   const TM=TERRAIN_X3.includes(key)?3:2;
   for(const e of r.explosions){if(e.reflect||e.mirrored||sh.noCrater)continue;const c={id:s.world.nc++,x:e.x,z:e.z,r:Math.round(Math.max(70,e.rad*1.25)*(1+0.25*(TM-1))),d:Math.round((24+sh.dmg*1.1)*TM)};
     s.world.craters.push(c);r.craters.push(Object.assign({f:e.f},c));}
@@ -1532,6 +1550,7 @@ function renderGameOver(){
   $('goTitle').textContent=w?(S.winner===me?'🏆 Você venceu!':`🏆 ${w.name} venceu!`):'Empate!';
   const sorted=[...S.players].sort((a,b)=>(b.alive-a.alive)||(b.hp-a.hp)||(b.money-a.money));
   $('goTable').innerHTML='<tr><th>Jogador</th><th>Vida</th><th>Gold</th></tr>'+sorted.map(p=>`<tr><td><span class="dot" style="background:${p.color}"></span> ${esc(p.name)} ${p.alive?'🏰':'💀'}</td><td>${p.hp}</td><td class="money">🪙${p.money}</td></tr>`).join('');
+  fbRecordGame();
   $('goBtns').innerHTML=isHost?'<button class="primary" id="againBtn">Jogar de novo (mapa novo)</button>':'<p class="hint">Esperando o anfitrião começar outra partida...</p>';
   if(isHost)$('againBtn').onclick=()=>act({t:'restart'});
 }
@@ -1585,6 +1604,59 @@ function startJoin(name,code,token){
   try{localStorage.removeItem('gdc_host');}catch(e){}
   clientConnect(code,true);
 }
+// ================= LOGIN (Google) + PLACAR (Firebase) =================
+const FB_CFG={apiKey:"AIzaSyAO1FiDE-gkkLR64aLljHYmRkXOr-zxO5k",authDomain:"guerra-dos-castelos.firebaseapp.com",projectId:"guerra-dos-castelos",storageBucket:"guerra-dos-castelos.firebasestorage.app",messagingSenderId:"748910981946",appId:"1:748910981946:web:4834264c6bd418b85f1603"};
+const FB={ready:null,ok:false,user:null,auth:null,db:null,stats:null,fail:false};
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.async=true;s.onload=res;s.onerror=()=>rej(new Error('load '+src));document.head.appendChild(s);});}
+function fbInit(){if(FB.ready)return FB.ready;
+  FB.ready=(async()=>{const b='https://www.gstatic.com/firebasejs/10.12.2/';
+    await loadScript(b+'firebase-app-compat.js');await Promise.all([loadScript(b+'firebase-auth-compat.js'),loadScript(b+'firebase-firestore-compat.js')]);
+    firebase.initializeApp(FB_CFG);FB.auth=firebase.auth();FB.db=firebase.firestore();FB.ok=true;
+    FB.auth.onAuthStateChanged(u=>{FB.user=u;FB.stats=null;
+      if(u&&!$('nameIn').value.trim()){$('nameIn').value=(u.displayName||'').split(' ')[0].slice(0,14);}
+      fbUI();if(u)fbLoadMine();});
+    try{await FB.auth.getRedirectResult();}catch(e){}
+    fbUI();return true;})().catch(e=>{FB.fail=true;fbUI();return false;});
+  return FB.ready;}
+const G_SVG='<svg viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+function fbUI(){const box=$('fbBox');if(!box)return;
+  if(FB.fail){box.innerHTML='';return;}
+  if(!FB.ok){box.innerHTML='<div class="fbRow"><span class="hint">carregando login...</span></div>';return;}
+  const u=FB.user,st=FB.stats;
+  if(!u)box.innerHTML=`<div class="fbRow"><button class="small gBtn" id="fbIn">${G_SVG} Entrar com Google</button><button class="small" id="fbRank">🏆 Ranking</button></div><span class="hint" style="text-align:center">Entre para salvar suas vitórias e aparecer no ranking</span>`;
+  else box.innerHTML=`<div class="me">👤 ${esc((u.displayName||u.email||'').split(' ')[0])} · 🏆 ${st?st.wins||0:'…'} vitórias · ⭐ ${st?st.score||0:'…'} pts</div><div class="fbRow"><button class="small" id="fbRank">🏆 Ranking</button><button class="small" id="fbOut" style="background:#eee">Sair da conta</button></div>`;
+  if($('fbIn'))$('fbIn').onclick=fbLogin;if($('fbRank'))$('fbRank').onclick=fbRanking;if($('fbOut'))$('fbOut').onclick=()=>{FB.auth.signOut();};}
+function fbLogin(){
+  if(IN_APP){lobbyMsg('Abra o jogo no Safari ou no Chrome para entrar com Google (o navegador do WhatsApp/Instagram não deixa).');return;}
+  if(!FB.ok){lobbyMsg('Login ainda carregando, tente de novo em instantes.');return;}
+  const pv=new firebase.auth.GoogleAuthProvider();pv.setCustomParameters({prompt:'select_account'});
+  // o popup tem que abrir direto no toque (iPhone bloqueia se esperar)
+  FB.auth.signInWithPopup(pv).catch(e=>{const c=(e&&e.code)||'';
+    if(/popup-blocked|operation-not-supported|web-storage-unsupported/.test(c))FB.auth.signInWithRedirect(pv).catch(()=>{});
+    else if(!/popup-closed-by-user|cancelled-popup-request/.test(c))lobbyMsg('Não deu para entrar: '+(c||e.message));});}
+async function fbLoadMine(){if(!FB.user)return;try{const d=await FB.db.collection('players').doc(FB.user.uid).get();FB.stats=d.exists?d.data():{wins:0,games:0,kills:0,dmg:0,score:0};}catch(e){FB.stats={wins:0,score:0};}fbUI();}
+async function fbRanking(){show('rankPanel',true);$('rankList').textContent='carregando...';
+  try{await fbInit();const q=await FB.db.collection('players').orderBy('score','desc').limit(30).get();
+    const uid=FB.user&&FB.user.uid;let i=0;
+    $('rankList').innerHTML=q.empty?'<p class="hint">Ninguém no ranking ainda. Jogue uma partida logado!</p>':q.docs.map(d=>{const v=d.data();i++;const ic=ROOFS[v.roof]?ROOFS[v.roof].icon:'🏰';
+      return`<div class="rr${d.id===uid?' me':''}"><b>${i<=3?['🥇','🥈','🥉'][i-1]:i+'º'}</b><span>${ic} ${esc(v.name||'?')}<small>🏆 ${v.wins||0} vitórias · 🎮 ${v.games||0} partidas · 💀 ${v.kills||0} derrubados</small></span><b>⭐ ${v.score||0}</b></div>`;}).join('');}
+  catch(e){$('rankList').textContent='Não deu para carregar o ranking agora.';}}
+$('rankClose').onclick=()=>show('rankPanel',false);
+// grava o resultado da partida (uma vez por partida), só para quem está logado
+const fbRec={};
+async function fbRecordGame(){
+  const sEl=$('goScore');if(!S||S.training||me<0||!S.gid){sEl.textContent='';return;}
+  if(fbRec[S.gid]){sEl.textContent=fbRec[S.gid];return;}
+  if(!FB.user){sEl.innerHTML='🔑 Entre com Google no menu para salvar seu placar e aparecer no 🏆 ranking';return;}
+  const k='gdc_rec_'+S.gid;try{if(localStorage.getItem(k)){sEl.textContent=fbRec[S.gid]='✅ Placar desta partida já salvo';return;}}catch(e){}
+  const p=S.players[me];if(!p)return;const won=S.winner===me,kills=p.kills||0,dmg=p.dmgOut||0,pts=1+(won?10:0)+kills*3;
+  fbRec[S.gid]='salvando placar...';sEl.textContent=fbRec[S.gid];
+  try{const inc=firebase.firestore.FieldValue.increment;
+    await FB.db.collection('players').doc(FB.user.uid).set({name:(p.name||'?').slice(0,24),roof:p.roof||myRoof,wins:inc(won?1:0),games:inc(1),kills:inc(kills),dmg:inc(dmg),score:inc(pts),updatedAt:firebase.firestore.FieldValue.serverTimestamp()},{merge:true});
+    try{localStorage.setItem(k,'1');}catch(e){}
+    fbRec[S.gid]=`⭐ +${pts} pontos no seu placar${won?' (vitória +10)':''}${kills?` · 💀 ${kills} derrubado${kills>1?'s':''} (+${kills*3})`:''}`;sEl.textContent=fbRec[S.gid];fbLoadMine();}
+  catch(e){delete fbRec[S.gid];sEl.textContent='⚠️ Não deu para salvar o placar: '+((e&&e.code)||'erro');}}
+if(!LOCAL)setTimeout(fbInit,800);else{FB.fail=true;}
 let myRoof=(()=>{try{return validRoof(localStorage.getItem('gdc_roof'));}catch(e){return'telhado';}})();
 function renderRoofPick(){for(const id of['roofPick1','roofPick2']){const el=$(id);if(!el)continue;
   el.innerHTML=Object.entries(ROOFS).map(([k,r])=>`<button type="button" class="${k===myRoof?'on':''}" data-r="${k}" title="${r.name}">${r.icon}</button>`).join('');
