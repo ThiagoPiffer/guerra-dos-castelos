@@ -331,6 +331,7 @@ th{font-size:12px;color:#7a5c3e}
   <div class="ahead"><h2>⚙️ Configurações</h2><button class="small" id="cfgClose">✕</button></div>
   <div class="cfgRow"><span>🎵 Música</span><button class="small tog" id="togMusic"></button></div>
   <div class="cfgRow"><span>🔊 Sons do jogo</span><button class="small tog" id="togSfx"></button></div>
+  <div class="cfgRow"><span>🔋 Economia de bateria<br><small style="font-weight:normal;font-size:11px">30 quadros, sem sombras, imagem mais leve</small></span><button class="small tog" id="togEco"></button></div>
   <div id="leaveBox">
     <button class="primary" id="leaveBtn" style="width:100%">🚪 Sair da partida</button>
     <div id="leaveConfirm" class="hidden"><p id="leaveTxt"></p><div class="row"><button id="leaveNo" style="flex:1">Cancelar</button><button class="primary" id="leaveYes" style="flex:1">Sim, sair</button></div></div>
@@ -2005,13 +2006,13 @@ const cv=$('cv');
 const isTouch=matchMedia('(pointer:coarse)').matches;
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:!isTouch});
 renderer.setPixelRatio(Math.min(isTouch?1.5:2,window.devicePixelRatio||1));
-renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene();
 scene.fog=new THREE.Fog(0xcfe6f5,3600,9500);
 const camera=new THREE.PerspectiveCamera(55,1,5,16000);
 const hemiL=new THREE.HemisphereLight(0xdcecff,0x4a5f33,0.62);scene.add(hemiL);
 const sunL=new THREE.DirectionalLight(0xfff0d8,0.78);sunL.position.set(1500,2400,900);sunL.castShadow=true;
-sunL.shadow.mapSize.set(isTouch?1024:2048,isTouch?1024:2048);sunL.shadow.bias=-0.0006;
+sunL.shadow.mapSize.set(isTouch?768:1536,isTouch?768:1536);sunL.shadow.radius=2;sunL.shadow.bias=-0.0006;
 scene.add(sunL);
 const sky=new THREE.Mesh(new THREE.SphereGeometry(11000,24,12),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,
   uniforms:{top:{value:new THREE.Color(0x3d8fd9)},bot:{value:new THREE.Color(0xdcf0fb)}},
@@ -2757,6 +2758,9 @@ function drawMini(camYaw){
 // ================= CÂMERA + LOOP =================
 const camPos=new V3(0,1800,2600),camLook=new V3(0,60,0),tp=new V3(),tl=new V3(),tmp=new V3();
 let camYaw=0,lastT=performance.now();
+// 🔋 economia de bateria: 30 quadros, sem sombra, resolução 1x. Normal: no máximo 60 quadros.
+let ECO_ON=(()=>{try{return localStorage.getItem('gdc_eco')==='1';}catch(e){return false;}})();
+function applyEco(){sunL.castShadow=!ECO_ON;renderer.setPixelRatio(ECO_ON?1:Math.min(isTouch?1.5:2,window.devicePixelRatio||1));resize();}
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?70:55;camera.updateProjectionMatrix();
   const sc=renderer.domElement.height/(2*Math.tan(camera.fov*Math.PI/360));FX.mat.uniforms.scale.value=sc;SMOKE.mat.uniforms.scale.value=sc;}
 addEventListener('resize',resize);
@@ -2792,6 +2796,7 @@ function drawWindFx(dt){
 let lastInteract=performance.now(),swipeShown=false;
 for(const ev of['pointerdown','wheel','keydown'])addEventListener(ev,()=>{lastInteract=performance.now();},{passive:true,capture:true});
 function renderCfg(){
+  $('togEco').textContent=ECO_ON?'Ligada':'Desligada';$('togEco').classList.toggle('off',!ECO_ON);
   $('togMusic').textContent=MUSIC_ON?'Ligada':'Desligada';$('togMusic').classList.toggle('off',!MUSIC_ON);
   $('togSfx').textContent=SFX_ON?'Ligados':'Desligados';$('togSfx').classList.toggle('off',!SFX_ON);
   const inRoom=!!(S&&me>=0);show('leaveBox',inRoom);
@@ -2800,6 +2805,7 @@ function renderCfg(){
 $('cfgBtn').onclick=()=>{ensureAudio();show('leaveConfirm',false);show('leaveBtn',true);renderCfg();show('cfgPanel',true);};
 $('cfgClose').onclick=()=>show('cfgPanel',false);
 $('togMusic').onclick=()=>{MUSIC_ON=!MUSIC_ON;try{localStorage.setItem('gdc_music',MUSIC_ON?'1':'0');}catch(e){}unlockAudio();if(MUSIC_ON)musicStart();else musicStop();renderCfg();};
+$('togEco').onclick=()=>{ECO_ON=!ECO_ON;try{localStorage.setItem('gdc_eco',ECO_ON?'1':'0');}catch(e){}applyEco();renderCfg();};
 $('togSfx').onclick=()=>{SFX_ON=!SFX_ON;try{localStorage.setItem('gdc_sfx',SFX_ON?'1':'0');}catch(e){}renderCfg();if(SFX_ON)sfx('coin');};
 $('leaveBtn').onclick=()=>{if(S&&S.training){leaveNow();return;}show('leaveBtn',false);show('leaveConfirm',true);};
 $('leaveNo').onclick=()=>{show('leaveConfirm',false);show('leaveBtn',true);};
@@ -2810,8 +2816,11 @@ function leaveNow(){
   else if(!isHost&&net){try{net.send({t:'leave'});}catch(e){}}
   setTimeout(()=>{try{if(net)net.close();}catch(e){}location.hash='';location.reload();},400);
 }
+let lastDraw=0;
 function loop(now){
   requestAnimationFrame(loop);
+  // limite de quadros: 60 (normal) ou 30 (economia). Folga de 2 ms para telas de 60 Hz não pularem quadros.
+  if(now-lastDraw<(ECO_ON?1000/30:1000/60)-2)return;lastDraw=now;
   const dt=Math.min(0.05,(now-lastT)/1000),t=now/1000;lastT=now;
   if(anchorOn&&!aiming)anchorUpd();
   // dedo encostado na borda da tela enquanto mira: o castelo vai girando para aquele lado (visão + mira)
@@ -2944,7 +2953,7 @@ function loop(now){
     $('timerTxt').textContent=`⏱ ${left}s`;$('aucTimer').textContent=`⏱ ${left}s`;$('tieTimer').textContent=`⏱ ${left}s`;
   }else{$('timerTxt').textContent='';$('aucTimer').textContent='';$('tieTimer').textContent='';}
 }
-buildWorld(WORLD);resize();syncCastles();requestAnimationFrame(loop);
+buildWorld(WORLD);resize();if(ECO_ON)applyEco();syncCastles();requestAnimationFrame(loop);
 window.__g={get S(){return S;},get HS(){return HS;},get me(){return me;},myAim,act,get connState(){return connState;},get anim(){return anim;},get token(){return myToken;},get code(){return roomCode;},startJoin,VOICE,micOn,get WORLD(){return WORLD;}};
 </script>
 </body>
